@@ -1,0 +1,56 @@
+import { lazy, Suspense } from "react";
+import { Routes, Route } from "react-router-dom";
+import LinkInterceptor from "./components/LinkInterceptor.jsx";
+import NotFound from "./pages/NotFound.jsx";
+
+const About = lazy(() => import("./pages/About/About.jsx"));
+const Applications = lazy(() => import("./pages/Applications/Applications.jsx"));
+const Contact = lazy(() => import("./pages/Contact/Contact.jsx"));
+const CoverLetter = lazy(() => import("./pages/CoverLetter/CoverLetter.jsx"));
+const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard.jsx"));
+const Help = lazy(() => import("./pages/Help/Help.jsx"));
+const Home = lazy(() => import("./pages/Home/Home.jsx"));
+const Interview = lazy(() => import("./pages/Interview/Interview.jsx"));
+const Jobs = lazy(() => import("./pages/Jobs/Jobs.jsx"));
+const Login = lazy(() => import("./pages/Login/Login.jsx"));
+const Notifications = lazy(() => import("./pages/Notifications/Notifications.jsx"));
+const Privacy = lazy(() => import("./pages/Privacy/Privacy.jsx"));
+const Profile = lazy(() => import("./pages/Profile/Profile.jsx"));
+const Resume = lazy(() => import("./pages/Resume/Resume.jsx"));
+const Roadmap = lazy(() => import("./pages/Roadmap/Roadmap.jsx"));
+const Salary = lazy(() => import("./pages/Salary/Salary.jsx"));
+const SavedJobs = lazy(() => import("./pages/SavedJobs/SavedJobs.jsx"));
+const Settings = lazy(() => import("./pages/Settings/Settings.jsx"));
+const Signup = lazy(() => import("./pages/Signup/Signup.jsx"));
+const Terms = lazy(() => import("./pages/Terms/Terms.jsx"));
+
+export default function App() {
+  return (
+    <Suspense fallback={null}>
+      <LinkInterceptor />
+      <Routes>
+        <Route path="/about" element={<About />} />
+        <Route path="/applications" element={<Applications />} />
+        <Route path="/contact" element={<Contact />} />
+        <Route path="/cover-letter" element={<CoverLetter />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/help" element={<Help />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/interview" element={<Interview />} />
+        <Route path="/jobs" element={<Jobs />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/notifications" element={<Notifications />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/resume" element={<Resume />} />
+        <Route path="/roadmap" element={<Roadmap />} />
+        <Route path="/salary" element={<Salary />} />
+        <Route path="/saved-jobs" element={<SavedJobs />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
+  );
+}

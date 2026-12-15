@@ -1,0 +1,243 @@
+import { usePage } from "../../hooks/usePage.js";
+import css from "./Profile.css?inline";
+import setupPage from "./Profile.page.js";
+
+export default function Profile() {
+  usePage({
+    title: "My Profile | VentrixCarros",
+    description: "Manage your VentrixCarros professional profile.",
+    css,
+    bodyClass: "",
+    setup: setupPage,
+  });
+
+  return (
+    <>
+      {" "}
+      <header className="site-header">
+        {" "}
+        <div className="container navbar">
+          {" "}
+          <a href="/" className="logo">
+            {" "}
+            <img src="/logo.jpeg" alt="VentrixCarros" className="logo-image" />{" "}
+          </a>{" "}
+          <div className="header-actions">
+            {" "}
+            <a href="/" className="back-home-button">
+              Home
+            </a>{" "}
+            <a href="/dashboard" className="back-home-button">
+              Dashboard
+            </a>{" "}
+          </div>{" "}
+        </div>{" "}
+      </header>{" "}
+      <main className="container page-layout">
+        {" "}
+        <aside className="profile-sidebar">
+          {" "}
+          <div className="profile-card">
+            {" "}
+            <div className="avatar-wrapper">
+              {" "}
+              <div className="profile-avatar" id="profileAvatar">
+                {" "}
+                U{" "}
+              </div>{" "}
+              <button
+                type="button"
+                className="avatar-edit"
+                id="avatarEdit"
+                title="Change profile photo"
+                aria-label="Change profile photo"
+              >
+                {" "}
+                ✎{" "}
+              </button>{" "}
+              <input type="file" id="avatarInput" accept="image/jpeg,image/png,image/webp" hidden />{" "}
+            </div>{" "}
+            <h2 id="summaryName">Your Name</h2> <p id="summaryRole">Role not added</p>{" "}
+            <p className="profile-location" id="summaryLocation">
+              {" "}
+              Location not added{" "}
+            </p>{" "}
+          </div>{" "}
+        </aside>{" "}
+        <section className="profile-content">
+          {" "}
+          <div className="page-heading">
+            {" "}
+            <p className="eyebrow">Student Workspace</p> <h1>My Profile</h1>{" "}
+            <p className="muted-text"> Manage your professional information and career preferences. </p>{" "}
+          </div>{" "}
+          <div id="messageBox" className="message" role="alert"></div>{" "}
+          <form id="profileForm">
+            {" "}
+            <section className="form-card">
+              {" "}
+              <div className="form-card-header">
+                {" "}
+                <h2>Personal Information</h2>{" "}
+                <p className="muted-text"> Keep your personal information up to date. </p>{" "}
+              </div>{" "}
+              <div className="form-grid">
+                {" "}
+                <div className="form-group">
+                  {" "}
+                  <label htmlFor="fullName">Full Name</label>{" "}
+                  <input
+                    type="text"
+                    id="fullName"
+                    placeholder="Enter your full name"
+                    autoComplete="name"
+                  />{" "}
+                </div>{" "}
+                <div className="form-group">
+                  {" "}
+                  <label htmlFor="email">Email Address</label>{" "}
+                  <input type="email" id="email" placeholder="Enter your email" readOnly />{" "}
+                </div>{" "}
+                <div className="form-group">
+                  {" "}
+                  <label htmlFor="phone">Phone Number</label>{" "}
+                  <input type="tel" id="phone" placeholder="Enter your phone number" />{" "}
+                </div>{" "}
+                <div className="form-group">
+                  {" "}
+                  <label htmlFor="location">Location</label>{" "}
+                  <input type="text" id="location" placeholder="City, State" />{" "}
+                </div>{" "}
+                <div className="form-group">
+                  {" "}
+                  <label htmlFor="currentRole">Current Role / Headline</label>{" "}
+                  <input type="text" id="currentRole" placeholder="Example: Computer Science Student" />{" "}
+                </div>{" "}
+                <div className="form-group">
+                  {" "}
+                  <label htmlFor="experience">Experience</label>{" "}
+                  <select id="experience">
+                    <option value="">Select experience</option>
+
+                    <option value="Fresher">Fresher</option>
+
+                    <option value="Less than 1 year">Less than 1 year</option>
+
+                    <option value="1-2 years">1-2 years</option>
+
+                    <option value="2-3 years">2-3 years</option>
+
+                    <option value="3-5 years">3-5 years</option>
+
+                    <option value="5+ years">5+ years</option>
+                  </select>{" "}
+                </div>{" "}
+                <div className="form-group full-width">
+                  {" "}
+                  <label htmlFor="about">About Me</label>{" "}
+                  <textarea id="about" placeholder="Write a short professional introduction..." />{" "}
+                </div>{" "}
+              </div>{" "}
+            </section>{" "}
+            <section className="form-card">
+              {" "}
+              <div className="form-card-header">
+                {" "}
+                <h2>{"Skills & Expertise"}</h2>{" "}
+                <p className="muted-text"> Add the skills that describe your capabilities. </p>{" "}
+              </div>{" "}
+              <div className="form-group full-width">
+                {" "}
+                <label htmlFor="skillInput">Add Skills</label>{" "}
+                <div className="skills-input-row">
+                  {" "}
+                  <input type="text" id="skillInput" placeholder="Example: JavaScript" />{" "}
+                  <button type="button" className="button button-primary" id="addSkillButton">
+                    {" "}
+                    Add{" "}
+                  </button>{" "}
+                </div>{" "}
+                <div id="skillsList" className="skills-list"></div>{" "}
+              </div>{" "}
+            </section>{" "}
+            <section className="form-card">
+              {" "}
+              <div className="form-card-header">
+                {" "}
+                <h2>Career Preferences</h2>{" "}
+                <p className="muted-text"> Tell us what kind of opportunities you are looking for. </p>{" "}
+              </div>{" "}
+              <div className="form-grid">
+                {" "}
+                <div className="form-group">
+                  {" "}
+                  <label htmlFor="preferredRole">Preferred Job Role</label>{" "}
+                  <input type="text" id="preferredRole" placeholder="Example: Software Developer" />{" "}
+                </div>{" "}
+                <div className="form-group">
+                  {" "}
+                  <label htmlFor="preferredLocation">Preferred Location</label>{" "}
+                  <input type="text" id="preferredLocation" placeholder="Example: Bengaluru" />{" "}
+                </div>{" "}
+                <div className="form-group full-width">
+                  {" "}
+                  <label htmlFor="jobType">Preferred Job Type</label>{" "}
+                  <select id="jobType">
+                    <option value="">Select job type</option>
+
+                    <option value="FULL_TIME">Full Time</option>
+
+                    <option value="PART_TIME">Part Time</option>
+
+                    <option value="INTERNSHIP">Internship</option>
+
+                    <option value="CONTRACT">Contract</option>
+
+                    <option value="REMOTE">Remote</option>
+                  </select>{" "}
+                </div>{" "}
+              </div>{" "}
+            </section>{" "}
+            <section className="form-card">
+              {" "}
+              <div className="form-card-header">
+                {" "}
+                <h2>Professional Links</h2>{" "}
+                <p className="muted-text"> Add links to your portfolio and professional accounts. </p>{" "}
+              </div>{" "}
+              <div className="form-grid">
+                {" "}
+                <div className="form-group full-width">
+                  {" "}
+                  <label htmlFor="portfolio">Portfolio Website</label>{" "}
+                  <input type="url" id="portfolio" placeholder="https://yourportfolio.com" />{" "}
+                </div>{" "}
+                <div className="form-group">
+                  {" "}
+                  <label htmlFor="linkedin">LinkedIn Profile</label>{" "}
+                  <input type="url" id="linkedin" placeholder="https://linkedin.com/in/username" />{" "}
+                </div>{" "}
+                <div className="form-group">
+                  {" "}
+                  <label htmlFor="github">GitHub Profile</label>{" "}
+                  <input type="url" id="github" placeholder="https://github.com/username" />{" "}
+                </div>{" "}
+              </div>{" "}
+              <div className="form-actions">
+                {" "}
+                <button type="button" className="button button-secondary" id="cancelButton">
+                  {" "}
+                  Cancel{" "}
+                </button>{" "}
+                <button type="submit" className="button button-primary" id="saveButton">
+                  {" "}
+                  Save Profile{" "}
+                </button>{" "}
+              </div>{" "}
+            </section>{" "}
+          </form>{" "}
+        </section>{" "}
+      </main>{" "}
+    </>
+  );
+}

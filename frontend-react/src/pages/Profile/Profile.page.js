@@ -1,0 +1,571 @@
+// Page behaviour ported from frontend/profile.html.
+// It runs once after the page mounts. listen() and timers are cleaned up on unmount.
+import { API_ORIGIN } from "../../config.js";
+
+export default function setupPage({ navigate, listen, unlisten, timers }) {
+
+(() => {
+
+
+  const API = API_ORIGIN + "/api/v1";
+
+  const profileAvatar = document.getElementById("profileAvatar");
+  const avatarEdit = document.getElementById("avatarEdit");
+  const avatarInput = document.getElementById("avatarInput");
+  const profileForm = document.getElementById("profileForm");
+  const messageBox = document.getElementById("messageBox");
+  const saveButton = document.getElementById("saveButton");
+  const cancelButton = document.getElementById("cancelButton");
+  const skillInput = document.getElementById("skillInput");
+  const addSkillButton = document.getElementById("addSkillButton");
+  const skillsList = document.getElementById("skillsList");
+
+  let skills = [];
+  let originalData = {};
+  let savedPhotoUrl = "";
+  let avatarDataUrl = "";
+
+  const fieldIds = [
+    "fullName",
+    "email",
+    "phone",
+    "location",
+    "currentRole",
+    "experience",
+    "about",
+    "preferredRole",
+    "preferredLocation",
+    "jobType",
+    "portfolio",
+    "linkedin",
+    "github"
+  ];
+
+  function getStored(key) {
+    try {
+      return localStorage.getItem(key) ||
+        sessionStorage.getItem(key) || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function getToken() {
+    return getStored("ventrixToken");
+  }
+
+  function readStoredUser() {
+    try {
+      return JSON.parse(getStored("ventrixUser") || "{}");
+    } catch {
+      return {};
+    }
+  }
+
+  function getField(id) {
+    return document.getElementById(id)?.value.trim() || "";
+  }
+
+  function setField(id, value) {
+    const element = document.getElementById(id);
+    if (element) element.value = value ?? "";
+  }
+
+  function showMessage(message, type = "success") {
+    messageBox.textContent = message;
+    messageBox.className = "message show " + type;
+  }
+
+  function clearMessage() {
+    messageBox.textContent = "";
+    messageBox.className = "message";
+  }
+
+  function getPhotoUrl(path) {
+  if (!path) return "";
+
+  if (/^https?:\/\//i.test(path)) {
+    return path;
+  }
+
+  return API_ORIGIN + "" +
+    (path.startsWith("/") ? path : "/" + path);
+}
+
+  function initials(name) {
+    return String(name || "User")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(part => part.charAt(0).toUpperCase())
+      .join("") || "U";
+  }
+
+  function renderAvatar(name) {
+    profileAvatar.replaceChildren();
+
+    const photo = avatarDataUrl || getPhotoUrl(savedPhotoUrl);
+
+    if (photo) {
+      const image = document.createElement("img");
+      image.src = photo;
+      image.alt = "Profile photo";
+
+      image.onerror = () => {
+        savedPhotoUrl = "";
+        avatarDataUrl = "";
+        profileAvatar.textContent = initials(name);
+      };
+
+      profileAvatar.appendChild(image);
+    } else {
+      profileAvatar.textContent = initials(name);
+    }
+  }
+
+  function updateSummary() {
+    const name = getField("fullName") || "Your Name";
+    const role = getField("currentRole") || "Role not added";
+    const location = getField("location") || "Location not added";
+
+    document.getElementById("summaryName").textContent = name;
+    document.getElementById("summaryRole").textContent = role;
+    document.getElementById("summaryLocation").textContent = location;
+
+    renderAvatar(name);
+  }
+
+  function setSkills(items) {
+    skills = Array.isArray(items)
+      ? items.map(item => String(item).trim()).filter(Boolean)
+      : [];
+
+    renderSkills();
+  }
+
+  function renderSkills() {
+    skillsList.replaceChildren();
+
+    skills.forEach((skill, index) => {
+      const tag = document.createElement("span");
+      tag.className = "skill-tag";
+
+      const text = document.createElement("span");
+      text.textContent = skill;
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "skill-remove";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", "Remove " + skill);
+
+      remove.addEventListener("click", () => {
+        skills.splice(index, 1);
+        renderSkills();
+      });
+
+      tag.append(text, remove);
+      skillsList.appendChild(tag);
+    });
+  }
+
+  function addSkill() {
+    const skill = skillInput.value.trim();
+
+    if (!skill) return;
+
+    if (skills.some(item =>
+      item.toLowerCase() === skill.toLowerCase()
+    )) {
+      showMessage("This skill is already added.", "error");
+      return;
+    }
+
+    skills.push(skill);
+    skillInput.value = "";
+    renderSkills();
+    clearMessage();
+  }
+
+  function readFormData() {
+    return {
+      fullName: getField("fullName"),
+      email: getField("email"),
+      phone: getField("phone"),
+      location: getField("location"),
+      currentRole: getField("currentRole"),
+      experience: getField("experience"),
+      about: getField("about"),
+      skills: [...skills],
+      preferredRole: getField("preferredRole"),
+      preferredLocation: getField("preferredLocation"),
+      jobType: getField("jobType"),
+      portfolio: getField("portfolio"),
+      linkedin: getField("linkedin"),
+      github: getField("github")
+    };
+  }
+
+  function populateForm(data = {}) {
+    const profile = data.profile || data.user || data;
+
+    savedPhotoUrl = profile.profilePicture || "";
+    avatarDataUrl = "";
+
+    setField(
+      "fullName",
+      profile.fullName ||
+      profile.name ||
+      profile.displayName ||
+      ""
+    );
+
+    const storedUser = readStoredUser();
+
+    setField(
+      "email",
+      profile.email || storedUser.email || ""
+    );
+
+    setField(
+      "phone",
+      profile.phone || profile.phoneNumber || ""
+    );
+
+    setField("location", profile.location || "");
+
+    setField(
+      "currentRole",
+      profile.headline ||
+      profile.currentRole ||
+      profile.roleTitle ||
+      ""
+    );
+
+    setField("experience", profile.experience || "");
+
+    setField(
+      "about",
+      profile.about || profile.bio || ""
+    );
+
+    setField("preferredRole", profile.preferredRole || "");
+    setField("preferredLocation", profile.preferredLocation || "");
+    setField("jobType", profile.jobType || "");
+
+    setField(
+      "portfolio",
+      profile.portfolioUrl || profile.portfolio || ""
+    );
+
+    setField(
+      "linkedin",
+      profile.linkedinUrl || profile.linkedin || ""
+    );
+
+    setField(
+      "github",
+      profile.githubUrl || profile.github || ""
+    );
+
+    setSkills(profile.skills || []);
+
+    updateSummary();
+    originalData = readFormData();
+  }
+
+  function saveLocalFields(data) {
+    const updatedUser = {
+      ...readStoredUser(),
+      name: data.fullName,
+      fullName: data.fullName,
+      email: data.email
+    };
+
+    try {
+      localStorage.setItem(
+        "profileFullName",
+        data.fullName
+      );
+
+      localStorage.setItem(
+        "ventrixUser",
+        JSON.stringify(updatedUser)
+      );
+
+      if (sessionStorage.getItem("ventrixUser")) {
+        sessionStorage.setItem(
+          "ventrixUser",
+          JSON.stringify(updatedUser)
+        );
+      }
+    } catch (error) {
+      console.warn(
+        "Unable to update local profile information.",
+        error
+      );
+    }
+  }
+
+  async function requestProfile(method = "GET", body = null) {
+    const token = getToken();
+
+    if (!token) {
+      throw new Error(
+        "Your login session was not found. Please log in again."
+      );
+    }
+
+    const options = {
+      method,
+      headers: {
+        Accept: "application/json",
+        Authorization: "Bearer " + token
+      }
+    };
+
+    if (body !== null) {
+      options.headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify(body);
+    }
+
+    const response = await fetch(API + "/profile/me", options);
+
+    let result;
+
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("The server returned an invalid response.");
+    }
+
+    if (!response.ok || result.success === false) {
+      throw new Error(
+        result.message || "Unable to process your profile request."
+      );
+    }
+
+    return result;
+  }
+
+  async function loadProfile() {
+    try {
+      const result = await requestProfile("GET");
+
+      populateForm(result.profile || result);
+
+    } catch (error) {
+      console.error("Profile loading error:", error);
+
+      showMessage(
+        error.message || "Unable to load your profile.",
+        "error"
+      );
+
+      const storedUser = readStoredUser();
+
+      setField(
+        "fullName",
+        storedUser.name || storedUser.fullName || ""
+      );
+
+      setField("email", storedUser.email || "");
+      updateSummary();
+    }
+  }
+
+  async function saveProfile(event) {
+    event.preventDefault();
+    clearMessage();
+
+    const data = readFormData();
+
+    if (!data.fullName) {
+      showMessage("Please enter your full name.", "error");
+      document.getElementById("fullName").focus();
+      return;
+    }
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving...";
+
+    const payload = {
+  fullName: data.fullName,
+  phone: data.phone,
+  location: data.location,
+  headline: data.currentRole,
+  bio: data.about,
+  skills: data.skills,
+  experience: data.experience,
+  preferredRole: data.preferredRole,
+  preferredLocation: data.preferredLocation,
+  jobType: data.jobType,
+  portfolioUrl: data.portfolio,
+  linkedinUrl: data.linkedin,
+  githubUrl: data.github
+};
+
+    try {
+      const result = await requestProfile("PUT", payload);
+
+      if (result.profile) {
+        populateForm(result.profile);
+      } else {
+        originalData = readFormData();
+        updateSummary();
+      }
+
+      saveLocalFields(data);
+
+      showMessage(
+        result.message || "Profile saved successfully.",
+        "success"
+      );
+
+    } catch (error) {
+      console.error("Profile save error:", error);
+
+      showMessage(
+        error.message || "Unable to save your profile.",
+        "error"
+      );
+
+    } finally {
+      saveButton.disabled = false;
+      saveButton.textContent = "Save Profile";
+    }
+  }
+
+  async function uploadProfilePhoto(file) {
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      throw new Error(
+        "Please select a JPG, PNG, or WEBP image."
+      );
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error(
+        "Please choose an image smaller than 5 MB."
+      );
+    }
+
+    const token = getToken();
+
+    if (!token) {
+      throw new Error(
+        "Your login session was not found. Please log in again."
+      );
+    }
+
+    const formData = new FormData();
+    formData.append("profilePhoto", file);
+
+    const response = await fetch(API + "/profile/photo", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: formData
+    });
+
+    let result;
+
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("The server returned an invalid response.");
+    }
+
+    if (!response.ok || result.success === false) {
+      throw new Error(
+        result.message || "Unable to upload profile photo."
+      );
+    }
+
+    const photoPath =
+      result.profilePicture ||
+      result.profile?.profilePicture;
+
+    if (!photoPath) {
+      throw new Error(
+        "The server did not return the saved photo URL."
+      );
+    }
+
+    savedPhotoUrl = photoPath;
+    avatarDataUrl = "";
+
+    renderAvatar(getField("fullName"));
+
+    showMessage(
+      "Profile photo uploaded and saved successfully.",
+      "success"
+    );
+  }
+
+  avatarEdit.addEventListener("click", () => {
+    avatarInput.click();
+  });
+
+  avatarInput.addEventListener("change", async () => {
+    const file = avatarInput.files?.[0];
+
+    if (!file) return;
+
+    avatarEdit.disabled = true;
+
+    showMessage("Uploading profile photo...", "success");
+
+    try {
+      await uploadProfilePhoto(file);
+    } catch (error) {
+      console.error("Profile photo upload error:", error);
+
+      showMessage(
+        error.message || "Unable to upload profile photo.",
+        "error"
+      );
+    } finally {
+      avatarEdit.disabled = false;
+      avatarInput.value = "";
+    }
+  });
+
+  addSkillButton.addEventListener("click", addSkill);
+
+  skillInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addSkill();
+    }
+  });
+
+  fieldIds.forEach(id => {
+    const element = document.getElementById(id);
+
+    if (element) {
+      element.addEventListener("input", updateSummary);
+      element.addEventListener("change", updateSummary);
+    }
+  });
+
+  profileForm.addEventListener("submit", saveProfile);
+
+  cancelButton.addEventListener("click", () => {
+    populateForm(originalData);
+    clearMessage();
+  });
+
+  loadProfile();
+
+})();
+
+}
