@@ -62,33 +62,33 @@ export default function Dashboard() {
           <p className="sidebar-label">Job seeker workspace</p>{" "}
           <nav className="sidebar-nav" aria-label="Dashboard navigation">
             {" "}
-            <a href="#overview" className="sidebar-link active">
+            <a href="/profile" className="sidebar-link">
               {" "}
-              <span className="sidebar-icon">▦</span> Overview{" "}
-            </a>{" "}
-            <a href="#careerTools" className="sidebar-link">
-              {" "}
-              <span className="sidebar-icon">✦</span> AI career center{" "}
+              <span className="sidebar-icon">♙</span> My profile{" "}
             </a>{" "}
             <a href="/jobs" className="sidebar-link">
               {" "}
               <span className="sidebar-icon">⌕</span> Find jobs{" "}
             </a>{" "}
-            <a href="/profile" className="sidebar-link">
+            <a href="#careerTools" className="sidebar-link">
               {" "}
-              <span className="sidebar-icon">♙</span> My profile{" "}
-            </a>{" "}
-            <a href="/saved-jobs" className="sidebar-link">
-              {" "}
-              <span className="sidebar-icon">♡</span> Saved jobs{" "}
+              <span className="sidebar-icon">✦</span> AI career center{" "}
             </a>{" "}
             <a href="/applications" className="sidebar-link">
               {" "}
               <span className="sidebar-icon">▤</span> Applications{" "}
             </a>{" "}
+            <a href="/saved-jobs" className="sidebar-link">
+              {" "}
+              <span className="sidebar-icon">♡</span> Saved jobs{" "}
+            </a>{" "}
             <a href="/notifications" className="sidebar-link">
               {" "}
               <span className="sidebar-icon">♧</span> Notifications{" "}
+            </a>{" "}
+            <a href="#overview" className="sidebar-link active">
+              {" "}
+              <span className="sidebar-icon">▦</span> Overview{" "}
             </a>{" "}
             <a href="/settings" className="sidebar-link">
               {" "}

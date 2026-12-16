@@ -40,6 +40,93 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
     // Shared API endpoint for saving, listing, and reopening cover letters.
     const COVER_LETTER_API = API_ORIGIN + "/api/v1/cover-letters";
     let savedCoverLetterId = null;
+    let hasUnsavedEdits = false;
+
+    const historyList = document.getElementById("historyList");
+    const historyMessage = document.getElementById("historyMessage");
+
+    const getToken = () =>
+      localStorage.getItem("ventrixToken") || sessionStorage.getItem("ventrixToken");
+
+    // Calls the cover-letter API and throws a readable error when it fails.
+    async function coverLetterRequest(path, options = {}) {
+      const response = await fetch(COVER_LETTER_API + path, {
+        ...options,
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + getToken()
+        }
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.success === false) {
+        throw new Error(result.message || "Something went wrong. Please try again.");
+      }
+      return result;
+    }
+
+    function setHistoryMessage(message) {
+      historyMessage.textContent = message;
+      historyMessage.style.display = message ? "block" : "none";
+    }
+
+    function createHistoryButton(label, className, action, id) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = className;
+      button.textContent = label;
+      button.dataset.action = action;
+      button.dataset.id = id;
+      return button;
+    }
+
+    function highlightOpenLetter() {
+      historyList.querySelectorAll(".history-item").forEach((item) => {
+        item.classList.toggle("active", item.dataset.id === savedCoverLetterId);
+      });
+    }
+
+    async function loadHistory() {
+      if (!getToken()) {
+        setHistoryMessage("Log in to see your previous cover letters.");
+        return;
+      }
+      try {
+        const { coverLetters = [] } = await coverLetterRequest("");
+        historyList.replaceChildren(...coverLetters.map((letter) => {
+          const item = document.createElement("li");
+          item.className = "history-item";
+          item.dataset.id = letter.id;
+
+          const info = document.createElement("div");
+          info.className = "history-info";
+          const title = document.createElement("strong");
+          title.textContent = letter.jobTitle + " at " + letter.companyName;
+          const meta = document.createElement("span");
+          const updated = new Date(letter.updatedAt).toLocaleString("en-IN", {
+            dateStyle: "medium",
+            timeStyle: "short"
+          });
+          meta.textContent = (letter.tone || "Professional") + " · " + updated;
+          info.append(title, meta);
+
+          const actions = document.createElement("div");
+          actions.className = "history-actions";
+          actions.append(
+            createHistoryButton("Open", "preview-action", "open", letter.id),
+            createHistoryButton("Delete", "preview-action delete-action", "delete", letter.id)
+          );
+
+          item.append(info, actions);
+          return item;
+        }));
+        setHistoryMessage(coverLetters.length ? "" : "No cover letters yet. Generate one and it will appear here.");
+        highlightOpenLetter();
+      } catch (error) {
+        console.error("Load cover letter history error:", error);
+        setHistoryMessage("Unable to load your history. Please refresh the page.");
+      }
+    }
 
 
 
@@ -254,6 +341,7 @@ async function generateLetter() {
   generateButton.disabled = true;
 
   generateButton.textContent = "Generating...";
+  saveButton.disabled = true;
 
 
 
@@ -345,11 +433,35 @@ async function generateLetter() {
 
 
 
-    showStatus(
+    // Add every generated letter to the history as a new record
+    savedCoverLetterId = null;
+    hasUnsavedEdits = false;
+    highlightOpenLetter();
 
-      "Your AI cover letter is ready. You can now edit it."
-
-    );
+    try {
+      const saved = await coverLetterRequest("", {
+        method: "POST",
+        body: JSON.stringify({
+          candidateName: name,
+          jobTitle: role,
+          companyName: company,
+          experience: userExperience,
+          skills: userSkills,
+          jobDescription: jobDetails,
+          tone: selectedTone,
+          content: data.coverLetter.trim()
+        })
+      });
+      savedCoverLetterId = saved.coverLetter.id;
+      saveButton.textContent = "Update saved letter";
+      showStatus("Your AI cover letter is ready and added to your history.");
+      await loadHistory();
+    } catch (saveError) {
+      console.error("Auto-save cover letter error:", saveError);
+      hasUnsavedEdits = true;
+      saveButton.textContent = "Save letter";
+      showStatus("Letter generated, but not added to history. Click Save letter to retry.");
+    }
 
 
 
@@ -374,6 +486,7 @@ async function generateLetter() {
 
 
     generateButton.disabled = false;
+    saveButton.disabled = false;
 
     generateButton.textContent = "Generate again";
 
@@ -447,6 +560,8 @@ generateButton.addEventListener("click", generateLetter);
         if (record.id) savedCoverLetterId = record.id;
         showStatus(savedCoverLetterId ? "Cover letter saved successfully." : "Cover letter saved.");
         saveButton.textContent = "Saved";
+        hasUnsavedEdits = false;
+        await loadHistory();
       } catch (error) {
         console.error("Save cover letter error:", error);
         showStatus(error.message || "Unable to save your cover letter.");
@@ -457,8 +572,7 @@ generateButton.addEventListener("click", generateLetter);
     });
 
     // Reopen a saved letter when dashboard links to /cover-letter?letterId=...
-    async function loadSavedCoverLetter() {
-      const letterId = new URLSearchParams(window.location.search).get("letterId");
+    async function loadSavedCoverLetter(letterId) {
       if (!letterId) return;
       const token = localStorage.getItem("ventrixToken") || sessionStorage.getItem("ventrixToken");
       if (!token) return;
@@ -488,13 +602,58 @@ generateButton.addEventListener("click", generateLetter);
           button.setAttribute("aria-pressed", String(selected));
         });
         saveButton.textContent = "Update saved letter";
+        hasUnsavedEdits = false;
+        highlightOpenLetter();
         showStatus("Saved cover letter opened. You can edit and update it.");
       } catch (error) {
         console.error("Load saved cover letter error:", error);
         showStatus(error.message || "Unable to open saved cover letter.");
       }
     }
-    loadSavedCoverLetter();
+    loadSavedCoverLetter(new URLSearchParams(window.location.search).get("letterId"));
+    loadHistory();
+
+    listen(letterPreview, "input", () => {
+      hasUnsavedEdits = true;
+      saveButton.textContent = savedCoverLetterId ? "Update saved letter" : "Save letter";
+    });
+
+    // Open and Delete buttons in the history list
+    listen(historyList, "click", async (event) => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+      const { action, id } = button.dataset;
+
+      if (action === "open") {
+        if (generateButton.disabled) {
+          showStatus("Please wait until the new letter is ready.");
+          return;
+        }
+        if (hasUnsavedEdits && !window.confirm("Discard your unsaved edits?")) return;
+        await loadSavedCoverLetter(id);
+        letterPreview.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+
+      if (!window.confirm("Delete this cover letter permanently?")) return;
+      button.disabled = true;
+      button.textContent = "Deleting...";
+      try {
+        await coverLetterRequest("/" + encodeURIComponent(id), { method: "DELETE" });
+        if (id === savedCoverLetterId) {
+          // The text stays in the preview, so it can still be copied or saved again.
+          savedCoverLetterId = null;
+          saveButton.textContent = "Save letter";
+        }
+        showStatus("Cover letter deleted.");
+        await loadHistory();
+      } catch (error) {
+        console.error("Delete cover letter error:", error);
+        showStatus(error.message);
+        button.disabled = false;
+        button.textContent = "Delete";
+      }
+    });
 
     // Copy cover letter
 

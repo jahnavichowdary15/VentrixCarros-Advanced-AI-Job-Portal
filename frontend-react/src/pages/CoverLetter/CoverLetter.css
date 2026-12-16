@@ -1,6 +1,4 @@
-
-
-    :root {
+:root {
 
       --primary: #2563eb;
 
@@ -114,7 +112,7 @@
 
 
 
-    /\* Header \*/
+    \* Header \*/
 
 
 
@@ -286,7 +284,7 @@
 
       justify-content: center;
 
-      transition: *background* 0.2s ease, color 0.2s ease,
+      transition: background* 0.2s ease, color 0.2s ease,
 
         transform 0.2s ease;
 
@@ -320,7 +318,7 @@
 
 
 
-    /\* Hero \*/
+    \* Hero \*/
 
 
 
@@ -398,7 +396,7 @@
 
 
 
-    /\* Main \*/
+    \* Main \*/
 
 
 
@@ -466,7 +464,7 @@
 
 
 
-    /\* Form \*/
+    \* Form \*/
 
 
 
@@ -634,7 +632,7 @@
 
 
 
-    /\* Preview \*/
+    
 
 
 
@@ -964,7 +962,6 @@
 
 
 
-    /\* Tips \*/
 
 
 
@@ -1062,7 +1059,6 @@
 
 
 
-    /\* Responsive \*/
 
 
 
@@ -1194,7 +1190,6 @@
 
 
 
-    /\* PDF printing \*/
 
 
 
@@ -1295,3 +1290,15 @@
     }
 
   
+/* Cover letter history */
+.history-section { margin-top: 32px; padding: 24px; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.history-message { color: var(--muted); }
+.history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 420px; overflow-y: auto; }
+.history-item { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; }
+.history-item.active { border-color: var(--primary); background: var(--light-blue); }
+.history-info { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.history-info strong { color: var(--dark); }
+.history-info span { color: var(--muted); font-size: 0.8rem; }
+.history-actions { display: flex; gap: 8px; }
+.history-actions .delete-action { color: #dc2626; border-color: #fecaca; }
+@media print { .history-section { display: none !important; } }
