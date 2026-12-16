@@ -4,6 +4,9 @@
 const express = require("express");
 const nodemailer = require("nodemailer");
 const { rateLimit } = require("express-rate-limit");
+const { sendContactEmail } = require("../services/emailService");
+
+const DEFAULT_CONTACT_TO = "ventrixtechnologies@gmail.com";
 
 const router = express.Router();
 
@@ -49,6 +52,28 @@ router.post("/", contactLimiter, async (req, res) => {
     });
   }
 
+  const recipient = process.env.CONTACT_TO || DEFAULT_CONTACT_TO;
+
+  // Prefer Resend (works on hosts such as Render that block outgoing SMTP).
+  if (process.env.RESEND_API_KEY && process.env.EMAIL_FROM) {
+    try {
+      await sendContactEmail({ to: recipient, name, email, category, subject, message });
+
+      return res.status(200).json({
+        success: true,
+        message: "Your message has been sent successfully."
+      });
+    } catch (error) {
+      console.error("Contact email delivery through Resend failed:", error.message);
+
+      return res.status(500).json({
+        success: false,
+        message: "We could not send your message. Please try again later."
+      });
+    }
+  }
+
+  // Fallback: Gmail SMTP.
   if (
     !process.env.GMAIL_USER ||
     !process.env.GMAIL_APP_PASSWORD
@@ -60,9 +85,6 @@ router.post("/", contactLimiter, async (req, res) => {
       message: "Email service is not configured. Please try again later."
     });
   }
-
-  const recipient =
-    process.env.CONTACT_TO || process.env.GMAIL_USER;
 
   try {
     const transporter = nodemailer.createTransport({

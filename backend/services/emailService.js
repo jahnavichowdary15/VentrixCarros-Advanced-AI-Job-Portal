@@ -42,7 +42,7 @@ function escapeHtml(value) {
 }
 
 // Common email sending function
-async function sendEmail({ to, subject, text, html }) {
+async function sendEmail({ to, subject, text, html, replyTo }) {
   const resend = getResendClient();
 
   const { data, error } = await resend.emails.send({
@@ -50,7 +50,8 @@ async function sendEmail({ to, subject, text, html }) {
     to: [to],
     subject,
     text,
-    html
+    html,
+    ...(replyTo ? { replyTo } : {})
   });
 
   if (error) {
@@ -393,7 +394,52 @@ async function sendDailyJobDigestEmail(
 // EXPORT FUNCTIONS
 // ========================================
 
+// ========================================
+// CONTACT FORM EMAIL
+// ========================================
+
+async function sendContactEmail({ to, name, email, category, subject, message }) {
+  const rows = [
+    ["Name", name],
+    ["Email", email],
+    ["Category", category],
+    ["Subject", subject]
+  ];
+
+  const text = [
+    "New message from the VentrixCarros contact form",
+    "",
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    "",
+    "Message:",
+    message
+  ].join("\n");
+
+  const html = `
+    <div style="font-family:Arial,sans-serif;color:#111827;line-height:1.6">
+      <h2 style="margin:0 0 12px">New message from the VentrixCarros contact form</h2>
+      <table style="border-collapse:collapse;margin-bottom:16px">
+        ${rows.map(([label, value]) => `
+          <tr>
+            <td style="padding:4px 12px 4px 0;color:#667085;font-weight:bold">${escapeHtml(label)}</td>
+            <td style="padding:4px 0">${escapeHtml(value)}</td>
+          </tr>`).join("")}
+      </table>
+      <div style="padding:14px;border:1px solid #e4e7ec;border-radius:8px;white-space:pre-wrap">${escapeHtml(message)}</div>
+      <p style="color:#667085;font-size:13px">Reply to this email to answer ${escapeHtml(name)} directly.</p>
+    </div>`;
+
+  return sendEmail({
+    to,
+    subject: `[VentrixCarros Contact] ${subject}`,
+    text,
+    html,
+    replyTo: `${name.replace(/["<>\r\n]/g, "")} <${email}>`
+  });
+}
+
 module.exports = {
+  sendContactEmail,
   sendOtpEmail,
   sendLoginAlertEmail,
   sendDailyJobDigestEmail
