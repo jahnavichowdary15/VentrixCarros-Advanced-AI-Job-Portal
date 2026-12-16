@@ -225,6 +225,18 @@ export default function CoverLetter() {
               </p>{" "}
             </section>{" "}
           </div>{" "}
+          <section className="history-section" aria-labelledby="historyTitle">
+            <div className="panel-heading">
+              <div>
+                <h2 id="historyTitle">Cover letter history</h2>
+                <p> Open a previous letter to edit it, or delete the ones you no longer need. </p>
+              </div>
+            </div>
+            <p className="history-message" id="historyMessage">
+              Loading your cover letters...
+            </p>
+            <ul className="history-list" id="historyList"></ul>
+          </section>
           <section className="tips-section">
             {" "}
             <div className="panel-heading">
