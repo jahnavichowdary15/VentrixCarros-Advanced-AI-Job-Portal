@@ -19,13 +19,23 @@ const contactRoutes = require("./routes/contactRoutes");
 const digestRoutes = require("./routes/digestRoutes");
 const salaryInsightsRoutes = require("./routes/salaryInsightsRoutes");
 const path = require("path");
+const {
+  authLimiter,
+  aiLimiter
+} = require("./middleware/rateLimiters");
 // Daily Job Digest Scheduler
 const {
   startJobDigestScheduler,
+  processDailyDigests,
 } = require("./services/jobDigestScheduler");
+const crypto = require("crypto");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
+
+// Render (and most hosts) put the app behind one proxy. Trusting it makes
+// req.ip the visitor's real IP, which the rate limiters depend on.
+app.set("trust proxy", 1);
 
 // Allowed frontend origins
 const allowedOrigins = [
@@ -99,19 +109,46 @@ app.get("/api/v1/health/database", async (req, res) => {
   }
 });
 
+// Digest trigger for an external cron service (for example cron-job.org).
+// Calling it every 10-15 minutes wakes a sleeping Render instance and sends
+// any digests that are due. Requires the CRON_SECRET environment variable.
+app.post("/api/v1/digest/run", async (req, res) => {
+  const secret = Buffer.from(process.env.CRON_SECRET || "");
+  const provided = Buffer.from(String(req.headers["x-cron-secret"] || ""));
+
+  const valid =
+    secret.length >= 16 &&
+    provided.length === secret.length &&
+    crypto.timingSafeEqual(provided, secret);
+
+  if (!valid) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid cron secret."
+    });
+  }
+
+  await processDailyDigests();
+
+  return res.json({
+    success: true,
+    message: "Digest run finished."
+  });
+});
+
 // API route registrations
-app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/auth", authLimiter, authRoutes);
 app.use("/api/v1/profile", profileRoutes);
 app.use("/api/v1/jobs", jobRoutes);
 app.use("/api/v1/applications", applicationRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/contact", contactRoutes);
 app.use("/api/v1/digest", digestRoutes);
-app.use("/api/v1/resumes", resumeRoutes);
-app.use("/api/v1/cover-letters", coverLetterRoutes);
-app.use("/api/v1/mock-interviews", mockInterviewRoutes);
-app.use("/api/v1/career-roadmaps", careerRoadmapRoutes);
-app.use("/api/v1/salary-insights", salaryInsightsRoutes);
+app.use("/api/v1/resumes", aiLimiter, resumeRoutes);
+app.use("/api/v1/cover-letters", aiLimiter, coverLetterRoutes);
+app.use("/api/v1/mock-interviews", aiLimiter, mockInterviewRoutes);
+app.use("/api/v1/career-roadmaps", aiLimiter, careerRoadmapRoutes);
+app.use("/api/v1/salary-insights", aiLimiter, salaryInsightsRoutes);
 
 // API 404 handler
 app.use("/api", (req, res) => {

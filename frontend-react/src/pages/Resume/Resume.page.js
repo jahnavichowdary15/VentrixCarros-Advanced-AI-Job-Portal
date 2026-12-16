@@ -23,7 +23,7 @@ $("currentYear").textContent = new Date().getFullYear();
 ========================================= */
 
 function getToken() {
-  return localStorage.getItem("ventrixToken");
+  return (localStorage.getItem("ventrixToken") || sessionStorage.getItem("ventrixToken"));
 }
 
 function requireLogin() {

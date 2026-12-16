@@ -14,7 +14,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
     const interviewApplications = document.getElementById("interviewApplications");
 
     function getToken() {
-      return localStorage.getItem("ventrixToken");
+      return (localStorage.getItem("ventrixToken") || sessionStorage.getItem("ventrixToken"));
     }
 
     function formatDate(value) {

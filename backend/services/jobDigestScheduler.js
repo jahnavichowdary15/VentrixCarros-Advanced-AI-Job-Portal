@@ -6,13 +6,13 @@ const TIMEZONE = "Asia/Kolkata";
 
 let isRunning = false;
 
-function getCurrentISTTime() {
+function getCurrentISTTime(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: TIMEZONE,
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-  }).formatToParts(new Date());
+  }).formatToParts(date);
 
   const hour = parts.find((part) => part.type === "hour").value;
   const minute = parts.find((part) => part.type === "minute").value;
@@ -36,7 +36,7 @@ function getISTDateKey(date) {
 }
 
 async function processDailyDigests() {
-  if (isRunning) return;
+  if (isRunning) return { skipped: true };
 
   isRunning = true;
 
@@ -44,14 +44,20 @@ async function processDailyDigests() {
     const currentTime = getCurrentISTTime();
     const today = getISTDateKey(new Date());
 
+    // Send every digest whose time has already passed today and that has not
+    // been sent yet. An exact-minute match would miss any minute in which the
+    // server was asleep (Render free instances sleep when idle). "HH:mm"
+    // strings compare correctly as text.
     const duePreferences = await prisma.jobDigestPreference.findMany({
       where: {
         enabled: true,
-        sendTime: currentTime,
+        sendTime: { lte: currentTime },
       },
       select: {
         userId: true,
+        sendTime: true,
         lastSentAt: true,
+        enabledAt: true,
       },
     });
 
@@ -59,6 +65,16 @@ async function processDailyDigests() {
       if (
         preference.lastSentAt &&
         getISTDateKey(preference.lastSentAt) === today
+      ) {
+        continue;
+      }
+
+      // Someone who turns the digest on after today's send time should get
+      // their first digest tomorrow, not straight away.
+      if (
+        preference.enabledAt &&
+        getISTDateKey(preference.enabledAt) === today &&
+        getCurrentISTTime(preference.enabledAt) > preference.sendTime
       ) {
         continue;
       }
@@ -103,4 +119,5 @@ function startJobDigestScheduler() {
 
 module.exports = {
   startJobDigestScheduler,
+  processDailyDigests,
 };

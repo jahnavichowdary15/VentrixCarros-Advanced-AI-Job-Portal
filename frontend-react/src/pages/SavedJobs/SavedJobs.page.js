@@ -15,7 +15,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
     let savedJobs = [];
 
     function getToken() {
-      return localStorage.getItem("ventrixToken");
+      return (localStorage.getItem("ventrixToken") || sessionStorage.getItem("ventrixToken"));
     }
 
     function escapeHTML(value) {

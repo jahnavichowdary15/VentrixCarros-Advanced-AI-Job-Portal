@@ -3,7 +3,7 @@ const express = require("express");
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const { PrismaClient } = require("@prisma/client");
+const { prisma } = require("../config/db");
 const {
   sendOtpEmail,
   sendLoginAlertEmail
@@ -11,8 +11,8 @@ const {
 const {
   authenticateToken
 } = require("../middleware/authMiddleware");
+const { emailSendLimiter } = require("../middleware/rateLimiters");
 const router = express.Router();
-const prisma = new PrismaClient();
 
 const OTP_EXPIRY_MS = 5 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -56,7 +56,7 @@ function publicUser(user) {
   };
 }
 
-async function sendAndSaveOtp(email) {
+async function sendAndSaveOtp(email, purpose = "signup") {
   const now = new Date();
   const existing = await prisma.emailOtp.findUnique({
     where: { email },
@@ -74,7 +74,7 @@ async function sendAndSaveOtp(email) {
 
   const otp = crypto.randomInt(100000, 1000000).toString();
 
-  await sendOtpEmail(email, otp);
+  await sendOtpEmail(email, otp, purpose);
 
   await prisma.emailOtp.upsert({
     where: { email },
@@ -134,7 +134,7 @@ async function checkOtp(email, otp) {
 }
 
 // SIGNUP: send verification OTP
-router.post("/send-otp", async (req, res) => {
+router.post("/send-otp", emailSendLimiter, async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
 
@@ -323,7 +323,7 @@ router.post("/signup", async (req, res) => {
 });
 
 // LOGIN: check password and send OTP
-router.post("/login", async (req, res) => {
+router.post("/login", emailSendLimiter, async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
     const password = req.body?.password;
@@ -369,7 +369,7 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    await sendAndSaveOtp(email);
+    await sendAndSaveOtp(email, "login");
 
     return res.json({
       success: true,
@@ -400,9 +400,10 @@ router.post("/login", async (req, res) => {
 // LOGIN: verify OTP and complete login
 
 // LOGIN: resend OTP
-router.post("/resend-login-otp", async (req, res) => {
+router.post("/resend-login-otp", emailSendLimiter, async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
+    const password = req.body?.password;
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({
@@ -411,19 +412,38 @@ router.post("/resend-login-otp", async (req, res) => {
       });
     }
 
+    // A login code must only go out after the password has been checked,
+    // otherwise inbox access alone would be enough to sign in.
+    if (typeof password !== "string" || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Your login details are missing. Go back and enter your password again."
+      });
+    }
+
     const user = await prisma.user.findUnique({
       where: { email }
     });
 
-    // Avoid revealing whether an email has an account.
-    if (!user || !user.isActive || !user.emailVerified) {
-      return res.json({
-        success: true,
-        message: "If your account is eligible, a new login OTP will be sent."
+    const passwordMatches = user
+      ? await bcrypt.compare(password, user.passwordHash)
+      : false;
+
+    if (!user || !passwordMatches) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password."
       });
     }
 
-    await sendAndSaveOtp(email);
+    if (!user.isActive || !user.emailVerified) {
+      return res.status(403).json({
+        success: false,
+        message: "This account cannot sign in right now. Please contact support."
+      });
+    }
+
+    await sendAndSaveOtp(email, "login");
 
     return res.json({
       success: true,

@@ -465,12 +465,18 @@ if (!response.ok || result.success === false) {
         renderApplicationsPreview(applications);
         await renderSavedCoverLetters();
         
-        // Update real dashboard statistics
-document.getElementById("savedJobsCount").textContent =
-  savedJobs.length;
+        // The person may have left the page while the data was loading.
+        if (!document.getElementById("savedJobsCount")) return;
 
-document.getElementById("applicationsCount").textContent =
-  applications.length;
+        // Update real dashboard statistics
+        document.getElementById("savedJobsCount").textContent =
+          savedJobs.length;
+
+        const applicationsCount = document.getElementById("applicationsCount");
+
+        if (applicationsCount) {
+          applicationsCount.textContent = applications.length;
+        }
 
         updateProfileCompletion(profile);
         renderRecommendations(jobs, profile);

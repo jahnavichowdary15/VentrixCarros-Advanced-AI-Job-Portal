@@ -5,7 +5,7 @@ import { API_ORIGIN } from "../../config.js";
 export default function setupPage({ navigate, listen, unlisten, timers }) {
 
     const API_BASE = API_ORIGIN + "/api/v1";
-    const token = localStorage.getItem("ventrixToken");
+    const token = (localStorage.getItem("ventrixToken") || sessionStorage.getItem("ventrixToken"));
 
     const markAllButton = document.getElementById("markAllButton");
     const notificationCount = document.getElementById("notificationCount");

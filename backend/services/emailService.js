@@ -259,7 +259,7 @@ async function sendDailyJobDigestEmail(
 
     const isRecommended = job.isRecommended === true;
 
-    const jobUrl = `${frontendUrl}/jobs.html?jobId=${encodeURIComponent(
+    const jobUrl = `${frontendUrl}/jobs?jobId=${encodeURIComponent(
       String(job.id)
     )}`;
 
@@ -344,7 +344,7 @@ async function sendDailyJobDigestEmail(
 
         <p style="margin-top:24px">
 
-          <a href="${escapeHtml(`${frontendUrl}/jobs.html`)}" style="display:inline-block;padding:12px 20px;background:#172554;color:#ffffff;text-decoration:none;border-radius:6px">
+          <a href="${escapeHtml(`${frontendUrl}/jobs`)}" style="display:inline-block;padding:12px 20px;background:#172554;color:#ffffff;text-decoration:none;border-radius:6px">
             Explore All Jobs
           </a>
 
@@ -376,7 +376,7 @@ async function sendDailyJobDigestEmail(
     "",
     ...jobCards.map((job) => job.text),
     "",
-    `Explore all jobs: ${frontendUrl}/jobs.html`,
+    `Explore all jobs: ${frontendUrl}/jobs`,
     "",
     "VentrixCarros"
   ].join("\n\n");

@@ -6,7 +6,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
 
 
     const API_BASE = API_ORIGIN + "/api/v1";
-    const token = localStorage.getItem("ventrixToken");
+    const token = (localStorage.getItem("ventrixToken") || sessionStorage.getItem("ventrixToken"));
 
     const jobList = document.getElementById("jobList");
     const noResults = document.getElementById("noResults");
