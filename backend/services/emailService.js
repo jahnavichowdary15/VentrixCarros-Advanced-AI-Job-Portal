@@ -78,6 +78,14 @@ async function sendEmail({ to, subject, text, html, replyTo }) {
 // ========================================
 
 async function sendOtpEmail(email, otp, purpose = "signup") {
+  const isDevOtpLogEnabled =
+    process.env.NODE_ENV === "development" &&
+    process.env.DEV_LOG_OTP === "true";
+
+  if (isDevOtpLogEnabled) {
+    console.log(`[DEV_LOG_OTP] (${purpose}) ${email}: ${otp}`);
+  }
+
   const isLogin = purpose === "login";
 
   const subject = isLogin
@@ -125,12 +133,30 @@ async function sendOtpEmail(email, otp, purpose = "signup") {
     "VentrixCarros"
   ].join("\n");
 
-  return sendEmail({
-    to: email,
-    subject,
-    text,
-    html
-  });
+  if (
+    isDevOtpLogEnabled &&
+    (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM)
+  ) {
+    console.warn("RESEND_API_KEY or EMAIL_FROM missing; skipping email send because DEV_LOG_OTP=true in development.");
+    return { id: "dev-logged-otp", devLogged: true };
+  }
+
+  try {
+    return await sendEmail({
+      to: email,
+      subject,
+      text,
+      html
+    });
+  } catch (error) {
+    if (isDevOtpLogEnabled) {
+      console.warn(
+        `Email send failed (${error.message}); continuing because DEV_LOG_OTP=true in development.`
+      );
+      return { id: "dev-logged-otp", devLogged: true };
+    }
+    throw error;
+  }
 }
 
 

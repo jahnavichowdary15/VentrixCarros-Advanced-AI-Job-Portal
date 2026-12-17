@@ -366,7 +366,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
         }
 
         // Then, create the account using the verification token.
-        await apiPost("/auth/signup", {
+        const signupResult = await apiPost("/auth/signup", {
           name: pendingSignup.name,
           email: pendingSignup.email,
           password: pendingSignup.password,
@@ -374,25 +374,39 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
           verificationToken
         });
 
+        if (!signupResult.token || !signupResult.user) {
+          throw new Error(
+            "Account was created without a session token. Please log in."
+          );
+        }
+
         stopCountdown();
 
-        // Signup does not log the user in. Do not mark them as authenticated.
+        localStorage.removeItem("ventrixToken");
+        sessionStorage.removeItem("ventrixToken");
+        localStorage.removeItem("ventrixUser");
+        sessionStorage.removeItem("ventrixUser");
+
+        localStorage.setItem("ventrixToken", signupResult.token);
+        localStorage.setItem("ventrixUser", JSON.stringify(signupResult.user));
+
         pendingSignup = null;
         signupForm.reset();
         otpForm.reset();
 
         showMessage(
           otpMessage,
-          "Your account has been created successfully. Redirecting to login...",
+          "Account created! Opening your dashboard...",
           "success"
         );
 
         verifyButton.textContent = "Account created";
 
-        // Change this if your login page uses a different filename.
-        timers.setTimeout(() => {
-          navigate("/login");
-        }, 1400);
+        const role = String(signupResult.user.role || "").toUpperCase();
+        const destination =
+          role === "COMPANY" ? "/company-dashboard" : "/dashboard";
+
+        navigate.replace(destination);
 
       } catch (error) {
         showMessage(otpMessage, error.message);
@@ -448,23 +462,6 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
       if (requestInProgress) return;
       pendingSignup = null;
       showSignupStep();
-    });
-
-    // OAuth buttons are placeholders until OAuth is configured on the backend.
-    document.getElementById("googleSignup").addEventListener("click", () => {
-      showMessage(
-        formMessage,
-        "Google signup is not connected yet. Please use email verification.",
-        "info"
-      );
-    });
-
-    document.getElementById("linkedinSignup").addEventListener("click", () => {
-      showMessage(
-        formMessage,
-        "LinkedIn signup is not connected yet. Please use email verification.",
-        "info"
-      );
     });
 
     // If the user edits the email while on the signup step, the next submission

@@ -32,17 +32,19 @@ enum ApplicationStatus {
 }
 
 model User {
-  id            String   @id @default(cuid())
-  name          String
-  email         String   @unique
-  passwordHash  String
-  role          UserRole @default(JOB_SEEKER)
-  isActive      Boolean  @default(true)
-  emailVerified Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  name               String
+  email              String   @unique
+  passwordHash       String?
+  role               UserRole @default(JOB_SEEKER)
+  isActive           Boolean  @default(true)
+  emailVerified      Boolean  @default(false)
+  needsRoleSelection Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   profile          Profile?
+  oauthAccounts    OAuthAccount[]
   jobs             Job[]                @relation("CompanyJobs")
   savedJobs        SavedJob[]
   applications     Application[]
@@ -309,4 +311,17 @@ model CoverLetter {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, updatedAt])
+}
+
+model OAuthAccount {
+  id                String   @id @default(cuid())
+  userId            String
+  provider          String   @db.VarChar(32)
+  providerAccountId String   @db.VarChar(191)
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
 }

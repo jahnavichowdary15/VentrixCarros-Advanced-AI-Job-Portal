@@ -340,16 +340,49 @@
     }
 
     .social-button {
-      min-height: 42px;
-      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 12px;
       border-radius: 9px;
-      background: white;
-      color: var(--text);
-      font-size: .8rem;
+      font-size: .82rem;
       font-weight: 700;
+      transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
     }
 
-    .social-button:hover { background: var(--surface); }
+    .social-button:focus-visible {
+      outline: 3px solid rgba(37,99,235,.25);
+      outline-offset: 2px;
+    }
+
+    .social-button--google {
+      border: 1px solid #dadce0;
+      background: #ffffff;
+      color: #3c4043;
+    }
+
+    .social-button--google:hover {
+      background: #f8f9fa;
+      border-color: #d2e3fc;
+    }
+
+    .social-button--linkedin {
+      border: 1px solid #0a66c2;
+      background: #0a66c2;
+      color: #ffffff;
+    }
+
+    .social-button--linkedin:hover {
+      background: #004182;
+      border-color: #004182;
+    }
+
+    .social-icon {
+      flex-shrink: 0;
+      display: block;
+    }
 
     .login-note {
       margin-top: 22px;

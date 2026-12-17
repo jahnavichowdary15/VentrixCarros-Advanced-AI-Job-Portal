@@ -38,7 +38,7 @@ const PORT = Number(process.env.PORT) || 5000;
 app.set("trust proxy", 1);
 
 // Allowed frontend origins
-const allowedOrigins = [
+const baseAllowedOrigins = [
   "http://localhost:5500",
   "http://127.0.0.1:5500",
   "http://localhost:3000",
@@ -47,6 +47,15 @@ const allowedOrigins = [
   "https://ventrixcarros-student.vercel.app"
 ];
 
+const envFrontendOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
+const allowedOrigins = Array.from(
+  new Set([...baseAllowedOrigins, ...envFrontendOrigins])
+);
+
 // Make Prisma available to route handlers
 app.locals.prisma = prisma;
 
@@ -54,6 +63,7 @@ app.locals.prisma = prisma;
 app.use(
   cors({
     origin: allowedOrigins,
+    credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     optionsSuccessStatus: 204

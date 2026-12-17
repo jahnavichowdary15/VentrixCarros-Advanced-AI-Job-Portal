@@ -49,6 +49,19 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
       element.className = "message";
     }
 
+    const initialParams = new URLSearchParams(window.location.search);
+    const oauthError = initialParams.get("error");
+    if (oauthError) {
+      showMessage(loginMessage, oauthError, "error");
+      initialParams.delete("error");
+      const nextSearch = initialParams.toString();
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + (nextSearch ? `?${nextSearch}` : "")
+      );
+    }
+
     function setBusy(button, textElement, busy, busyText, normalText) {
       button.disabled = busy;
       textElement.textContent = busy ? busyText : normalText;
@@ -253,6 +266,8 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
         // Remove old tokens to prevent conflicting sessions.
         localStorage.removeItem("ventrixToken");
         sessionStorage.removeItem("ventrixToken");
+        localStorage.removeItem("ventrixUser");
+        sessionStorage.removeItem("ventrixUser");
 
         const storage = rememberMe.checked ? localStorage : sessionStorage;
 

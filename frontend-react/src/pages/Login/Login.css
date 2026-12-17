@@ -323,6 +323,59 @@
       background: var(--border);
     }
 
+    .social-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .social-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .social-button:focus-visible {
+      outline: 3px solid rgba(37, 99, 235, 0.25);
+      outline-offset: 2px;
+    }
+
+    .social-button--google {
+      border: 1px solid #dadce0;
+      background: #ffffff;
+      color: #3c4043;
+    }
+
+    .social-button--google:hover {
+      background: #f8f9fa;
+      border-color: #d2e3fc;
+    }
+
+    .social-button--linkedin {
+      border: 1px solid #0a66c2;
+      background: #0a66c2;
+      color: #ffffff;
+    }
+
+    .social-button--linkedin:hover {
+      background: #004182;
+      border-color: #004182;
+    }
+
+    .social-icon {
+      flex-shrink: 0;
+      display: block;
+    }
+
     .signup-link {
       text-align: center;
       color: var(--muted);
@@ -461,6 +514,10 @@
       .page {
         padding: 0 15px;
         margin-top: 24px;
+      }
+
+      .social-buttons {
+        grid-template-columns: 1fr;
       }
     }
   

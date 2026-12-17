@@ -1,4 +1,5 @@
 import { usePage } from "../../hooks/usePage.js";
+import OAuthButtons from "../../components/OAuthButtons.jsx";
 import css from "./Signup.css?inline";
 import setupPage from "./Signup.page.js";
 
@@ -193,17 +194,7 @@ export default function Signup() {
                 </button>{" "}
               </form>{" "}
               <div className="divider">or continue with</div>{" "}
-              <div className="social-buttons">
-                {" "}
-                <button className="social-button" id="googleSignup" type="button">
-                  {" "}
-                  Google{" "}
-                </button>{" "}
-                <button className="social-button" id="linkedinSignup" type="button">
-                  {" "}
-                  LinkedIn{" "}
-                </button>{" "}
-              </div>{" "}
+              <OAuthButtons />{" "}
               <p className="login-note">
                 {" "}
                 Already have an account? <a href="/login">Log in</a>{" "}
