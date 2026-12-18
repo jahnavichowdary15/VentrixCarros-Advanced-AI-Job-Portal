@@ -10,6 +10,7 @@ const CompanyDashboard = lazy(() => import("./pages/CompanyDashboard/CompanyDash
 const Contact = lazy(() => import("./pages/Contact/Contact.jsx"));
 const CoverLetter = lazy(() => import("./pages/CoverLetter/CoverLetter.jsx"));
 const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard.jsx"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword/ForgotPassword.jsx"));
 const Help = lazy(() => import("./pages/Help/Help.jsx"));
 const Home = lazy(() => import("./pages/Home/Home.jsx"));
 const Interview = lazy(() => import("./pages/Interview/Interview.jsx"));
@@ -39,6 +40,7 @@ export default function App() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/cover-letter" element={<CoverLetter />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/help" element={<Help />} />
         <Route path="/" element={<Home />} />
         <Route path="/interview" element={<Interview />} />

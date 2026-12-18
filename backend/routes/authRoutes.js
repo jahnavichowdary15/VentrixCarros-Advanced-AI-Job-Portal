@@ -90,10 +90,17 @@ function publicUser(user) {
   };
 }
 
+// Password-reset codes are stored under their own key so they can't be used
+// as login or signup codes, and vice versa.
+function otpKey(email, purpose) {
+  return purpose === "reset" ? `reset:${email}` : email;
+}
+
 async function sendAndSaveOtp(email, purpose = "signup") {
+  const key = otpKey(email, purpose);
   const now = new Date();
   const existing = await prisma.emailOtp.findUnique({
-    where: { email },
+    where: { email: key },
   });
 
   if (
@@ -111,15 +118,15 @@ async function sendAndSaveOtp(email, purpose = "signup") {
   await sendOtpEmail(email, otp, purpose);
 
   await prisma.emailOtp.upsert({
-    where: { email },
+    where: { email: key },
     create: {
-      email,
-      codeHash: hashOtp(email, otp),
+      email: key,
+      codeHash: hashOtp(key, otp),
       expiresAt: new Date(Date.now() + OTP_EXPIRY_MS),
       attempts: 0,
     },
     update: {
-      codeHash: hashOtp(email, otp),
+      codeHash: hashOtp(key, otp),
       expiresAt: new Date(Date.now() + OTP_EXPIRY_MS),
       attempts: 0,
       createdAt: new Date(),
@@ -127,9 +134,10 @@ async function sendAndSaveOtp(email, purpose = "signup") {
   });
 }
 
-async function checkOtp(email, otp) {
+async function checkOtp(email, otp, purpose = "signup") {
+  const key = otpKey(email, purpose);
   const record = await prisma.emailOtp.findUnique({
-    where: { email },
+    where: { email: key },
   });
 
   if (!record) {
@@ -137,16 +145,16 @@ async function checkOtp(email, otp) {
   }
 
   if (new Date(record.expiresAt).getTime() < Date.now()) {
-    await prisma.emailOtp.deleteMany({ where: { email } });
+    await prisma.emailOtp.deleteMany({ where: { email: key } });
     return { ok: false, message: "OTP expired. Please request a new OTP." };
   }
 
   if (record.attempts >= MAX_OTP_ATTEMPTS) {
-    await prisma.emailOtp.deleteMany({ where: { email } });
+    await prisma.emailOtp.deleteMany({ where: { email: key } });
     return { ok: false, message: "Too many attempts. Please request a new OTP." };
   }
 
-  const expected = hashOtp(email, otp);
+  const expected = hashOtp(key, otp);
   const actualBuffer = Buffer.from(record.codeHash, "hex");
   const expectedBuffer = Buffer.from(expected, "hex");
 
@@ -156,14 +164,14 @@ async function checkOtp(email, otp) {
 
   if (!matches) {
     await prisma.emailOtp.update({
-      where: { email },
+      where: { email: key },
       data: { attempts: { increment: 1 } },
     });
 
     return { ok: false, message: "Invalid OTP. Please try again." };
   }
 
-  await prisma.emailOtp.deleteMany({ where: { email } });
+  await prisma.emailOtp.deleteMany({ where: { email: key } });
   return { ok: true };
 }
 
@@ -1070,6 +1078,119 @@ router.post("/select-role", authenticateToken, async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to save your account role right now."
+    });
+  }
+});
+
+// ========================================
+// FORGOT PASSWORD
+// ========================================
+
+// Step 1: email a reset code. The reply is the same whether or not the
+// email has an account, so this can't be used to find out who is registered.
+router.post("/forgot-password", emailSendLimiter, async (req, res) => {
+  const genericReply = {
+    success: true,
+    message: "If an account exists for this email, a reset code has been sent."
+  };
+
+  try {
+    const email = normalizeEmail(req.body?.email);
+
+    if (!email || email.length > 180 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid email address."
+      });
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    if (!user || !user.isActive) {
+      return res.json(genericReply);
+    }
+
+    await sendAndSaveOtp(email, "reset");
+
+    return res.json(genericReply);
+  } catch (error) {
+    if (error.status === 429) {
+      return res.status(429).json({ success: false, message: error.message });
+    }
+
+    console.error("Forgot password failed:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to send a reset code right now. Please try again later."
+    });
+  }
+});
+
+// Step 2: check the code and set the new password.
+router.post("/reset-password", async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+    const otp = String(req.body?.otp || "").trim();
+    const newPassword = req.body?.newPassword;
+
+    if (!email || !/^\d{6}$/.test(otp)) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter your email and the six-digit code."
+      });
+    }
+
+    if (
+      typeof newPassword !== "string" ||
+      newPassword.length < 8 ||
+      newPassword.length > 72
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must contain between 8 and 72 characters."
+      });
+    }
+
+    const result = await checkOtp(email, otp, "reset");
+
+    if (!result.ok) {
+      return res.status(400).json({ success: false, message: result.message });
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    if (!user || !user.isActive) {
+      return res.status(400).json({
+        success: false,
+        message: "Unable to reset the password for this account."
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash,
+        // Receiving the code proves the person controls this inbox.
+        emailVerified: true
+      }
+    });
+
+    // Any pending login code is no longer needed.
+    await prisma.emailOtp.deleteMany({ where: { email } });
+
+    return res.json({
+      success: true,
+      message: "Your password has been reset. You can now log in."
+    });
+  } catch (error) {
+    console.error("Reset password failed:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to reset your password right now."
     });
   }
 });
