@@ -459,15 +459,6 @@ export default function Home() {
               animate={ready ? "visible" : "hidden"}
             >
               <motion.a
-                href="/jobs"
-                className="btn btn-primary"
-                variants={heroButtonVariants}
-                {...buttonMotion}
-              >
-                Find your next job
-              </motion.a>
-
-              <motion.a
                 href="/signup"
                 className="btn btn-outline"
                 variants={heroButtonVariants}
