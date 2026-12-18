@@ -621,17 +621,6 @@ button {
   object-position: center;
 }
 
-.hero-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(90deg,
-      rgba(5, 10, 48, 0.58) 0%,
-      rgba(5, 10, 48, 0.24) 55%,
-      rgba(5, 10, 48, 0.08) 100%);
-}
-
 .hero-actions {
   position: absolute;
   left: clamp(24px, 8vw, 60px);
@@ -643,13 +632,10 @@ button {
   gap: 16px;
 }
 
-.hero-actions .btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 50px;
-  padding: 13px 28px;
-  border-radius: 9px;
+.btn {
+  border:none;
+  padding: 8px 15px;
+  border-radius: 25px;
   font-size: 0.95rem;
   font-weight: 700;
   text-decoration: none;
@@ -660,28 +646,15 @@ button {
     transform 0.2s ease;
 }
 
-.hero-actions .btn-primary {
-  color: #fff;
-  background: #2c83f8;
-  border: 1px solid #2c83f8;
-}
-
-.hero-actions .btn-primary:hover {
-  color: #fff;
-  background: #1d4ed8;
-  border-color: #1d4ed8;
-  transform: translateY(-3px);
-}
 
 .hero-actions .btn-outline {
   color: #fff;
-  background: rgba(0, 0, 0, 0.574);
+  background:#0c71f5;
 }
 
 .hero-actions .btn-outline:hover {
-  color: #050a30;
-  background: #fff;
-  border-color: #fff;
+  color: white;
+  background: #0c71f5d0;
   transform: translateY(-3px);
 }
 

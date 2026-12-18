@@ -293,16 +293,20 @@ export default function Home() {
               playsInline
               preload="auto"
             >
+              {/* Mobile video */}
+              <source
+                src="/ventrix-job-video-mobile.mp4"
+                type="video/mp4"
+                media="(max-width: 767px)"
+              />
+
+              {/* Desktop video */}
               <source src="/ventrix-job-video.mp4" type="video/mp4" />
             </video>
 
             <div className="hero-overlay"></div>
 
             <div className="hero-actions">
-              <a href="/jobs" className="btn btn-primary">
-                Find your next job
-              </a>
-
               <a href="/signup" className="btn btn-outline">
                 Create free profile
               </a>
