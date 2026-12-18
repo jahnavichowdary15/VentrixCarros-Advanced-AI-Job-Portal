@@ -144,10 +144,6 @@ export default function Dashboard() {
           </a>
 
           <div className="header-actions">
-            <motion.a href="/" className="back-home-button" {...hoverEffect}>
-              ← Home
-            </motion.a>
-
             <motion.a
               href="/notifications"
               className="notification-button"
@@ -220,7 +216,6 @@ export default function Dashboard() {
               { href: "/help", icon: "?", label: "Help center" },
               { href: "/about", icon: "ⓘ", label: "About us" },
               { href: "/contact", icon: "✉", label: "Contact us" },
-              { href: "/", icon: "←", label: "Back to home" },
             ].map((item, index) => (
               <motion.a
                 key={item.label}

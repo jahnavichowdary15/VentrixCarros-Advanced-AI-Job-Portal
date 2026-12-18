@@ -1,6 +1,7 @@
 import { usePage } from "../../hooks/usePage.js";
 import css from "./Salary.css?inline";
 import setupPage from "./Salary.page.js";
+import BackToDashboard from "../../components/BackToDashboard.jsx";
 
 export default function Salary() {
   usePage({
@@ -24,10 +25,7 @@ export default function Salary() {
           </a>{" "}
           <div className="nav-actions">
             {" "}
-            <a className="nav-link" href="/">
-              {" "}
-              Home{" "}
-            </a>{" "}
+            <BackToDashboard className="nav-link" homeLabel="Home" />{" "}
             <a className="nav-link dashboard-link" href="/dashboard">
               {" "}
               Dashboard{" "}

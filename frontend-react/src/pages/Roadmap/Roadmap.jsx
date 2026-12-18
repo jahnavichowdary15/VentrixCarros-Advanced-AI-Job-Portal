@@ -1,6 +1,7 @@
 import { usePage } from "../../hooks/usePage.js";
 import css from "./Roadmap.css?inline";
 import setupPage from "./Roadmap.page.js";
+import BackToDashboard from "../../components/BackToDashboard.jsx";
 
 export default function Roadmap() {
   usePage({
@@ -24,9 +25,7 @@ export default function Roadmap() {
           </a>{" "}
           <div className="header-actions">
             {" "}
-            <a href="/" className="back-link">
-              ← Home
-            </a>{" "}
+            <BackToDashboard className="back-link" homeLabel="← Home" />{" "}
             <a href="/dashboard" className="dashboard-button">
               {" "}
               Dashboard{" "}

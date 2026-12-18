@@ -1,6 +1,7 @@
 import { usePage } from "../../hooks/usePage.js";
 import css from "./Settings.css?inline";
 import setupPage from "./Settings.page.js";
+import BackToDashboard from "../../components/BackToDashboard.jsx";
 
 export default function Settings() {
   usePage({
@@ -24,10 +25,7 @@ export default function Settings() {
           </a>{" "}
           <div className="header-actions">
             {" "}
-            <a href="/" className="back-link">
-              {" "}
-              ← Home{" "}
-            </a>{" "}
+            <BackToDashboard className="back-link" homeLabel="← Home" />{" "}
             <a href="/dashboard" className="dashboard-button">
               {" "}
               Dashboard{" "}
