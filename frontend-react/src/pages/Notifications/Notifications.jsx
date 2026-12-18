@@ -1,6 +1,7 @@
 import { usePage } from "../../hooks/usePage.js";
 import css from "./Notifications.css?inline";
 import setupPage from "./Notifications.page.js";
+import BackToDashboard from "../../components/BackToDashboard.jsx";
 
 export default function Notifications() {
   usePage({
@@ -24,10 +25,7 @@ export default function Notifications() {
           </a>{" "}
           <div className="header-actions">
             {" "}
-            <a href="/" className="back-link">
-              {" "}
-              ← Home{" "}
-            </a>{" "}
+            <BackToDashboard className="back-link" homeLabel="← Home" />{" "}
             <a href="/dashboard" className="dashboard-button">
               {" "}
               Dashboard{" "}

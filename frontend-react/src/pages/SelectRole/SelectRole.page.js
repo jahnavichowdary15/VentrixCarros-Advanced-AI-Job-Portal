@@ -1,5 +1,7 @@
 import { API_ORIGIN } from "../../config.js";
 
+import { takeRedirect } from "../../auth.js";
+
 export default function setupPage({ navigate }) {
   const localToken = localStorage.getItem("ventrixToken");
   const sessionToken = sessionStorage.getItem("ventrixToken");
@@ -93,7 +95,10 @@ export default function setupPage({ navigate }) {
 
       const savedRole = String(result.user.role || "").toUpperCase();
       navigate.replace(
-        savedRole === "COMPANY" ? "/company-dashboard" : "/dashboard"
+        takeRedirect(
+          savedRole,
+          savedRole === "COMPANY" ? "/company-dashboard" : "/dashboard"
+        )
       );
     } catch (error) {
       showMessage(error.message || "Unable to save your role.");

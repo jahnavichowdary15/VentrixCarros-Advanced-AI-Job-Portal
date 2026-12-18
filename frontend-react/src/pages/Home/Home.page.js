@@ -9,12 +9,6 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
     const skipLoader =
       document.getElementById("skipLoader");
 
-    const menuToggle =
-      document.getElementById("menuToggle");
-
-    const mainNavigation =
-      document.getElementById("mainNavigation");
-
     let loaderHidden = false;
 
     function hideLoader() {
@@ -25,6 +19,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
       loaderHidden = true;
       loaderScreen.classList.add("hide");
       document.body.classList.remove("loading");
+      window.dispatchEvent(new Event("ventrix:home-ready"));
     }
 
     listen(window, "load", () => {
@@ -35,40 +30,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
 
     timers.setTimeout(hideLoader, 4000);
 
-    menuToggle.addEventListener("click", () => {
-      const isOpen =
-        mainNavigation.classList.toggle("is-open");
-
-      menuToggle.setAttribute(
-        "aria-expanded",
-        isOpen
-      );
-
-      menuToggle.setAttribute(
-        "aria-label",
-        isOpen
-          ? "Close navigation menu"
-          : "Open navigation menu"
-      );
-    });
-
-    document
-      .querySelectorAll(".main-navigation a")
-      .forEach((link) => {
-        link.addEventListener("click", () => {
-          mainNavigation.classList.remove("is-open");
-
-          menuToggle.setAttribute(
-            "aria-expanded",
-            "false"
-          );
-
-          menuToggle.setAttribute(
-            "aria-label",
-            "Open navigation menu"
-          );
-        });
-      });
+    // The mobile menu is handled by React state in Home.jsx.
 
     document
       .querySelectorAll(".bookmark-button")

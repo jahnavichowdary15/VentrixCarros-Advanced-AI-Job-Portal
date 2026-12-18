@@ -1,6 +1,7 @@
 import { usePage } from "../../hooks/usePage.js";
 import css from "./Help.css?inline";
 import setupPage from "./Help.page.js";
+import BackToDashboard from "../../components/BackToDashboard.jsx";
 
 export default function Help() {
   usePage({
@@ -24,9 +25,7 @@ export default function Help() {
           </a>{" "}
           <div className="header-actions" id="headerActions">
             {" "}
-            <a href="/" className="back-link">
-              ← Home
-            </a>{" "}
+            <BackToDashboard className="back-link" homeLabel="← Home" />{" "}
             <a href="/login" className="dashboard-button" id="loginButton">
               Log in
             </a>{" "}

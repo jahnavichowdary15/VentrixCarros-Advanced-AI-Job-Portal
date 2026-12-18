@@ -2619,7 +2619,8 @@ button {
     top: 70px;
   }
 
-  .main-navigation.is-open {
+  .main-navigation.is-open,
+  .main-navigation.active {
     display: flex;
   }
 
@@ -3157,5 +3158,70 @@ button {
   .footer-cta-link,
   .footer-cta-link span {
     transition: none !important;
+  }
+}
+/* ---------- Smooth motion additions ---------- */
+
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 1000;
+  transform-origin: 0% 50%;
+  background: linear-gradient(90deg, #2563eb, #7c3aed, #06b6d4);
+}
+
+.site-header {
+  transition: background-color 0.35s ease, box-shadow 0.35s ease,
+    border-color 0.35s ease;
+}
+
+.site-header.scrolled {
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  border-bottom-color: transparent;
+}
+
+.hero-video-wrap {
+  overflow: hidden;
+}
+
+.hero-video {
+  will-change: transform, opacity;
+}
+
+@media (min-width: 761px) {
+  .main-navigation > a {
+    position: relative;
+  }
+
+  .main-navigation > a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -6px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.3s ease;
+  }
+
+  .main-navigation > a:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress {
+    display: none;
+  }
+
+  .main-navigation > a::after {
+    transition: none;
   }
 }

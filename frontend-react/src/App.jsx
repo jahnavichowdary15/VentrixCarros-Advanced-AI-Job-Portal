@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import LinkInterceptor from "./components/LinkInterceptor.jsx";
+import RequireAuth from "./components/RequireAuth.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
 const About = lazy(() => import("./pages/About/About.jsx"));
@@ -10,6 +11,7 @@ const CompanyDashboard = lazy(() => import("./pages/CompanyDashboard/CompanyDash
 const Contact = lazy(() => import("./pages/Contact/Contact.jsx"));
 const CoverLetter = lazy(() => import("./pages/CoverLetter/CoverLetter.jsx"));
 const Dashboard = lazy(() => import("./pages/Dashboard/Dashboard.jsx"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword/ForgotPassword.jsx"));
 const Help = lazy(() => import("./pages/Help/Help.jsx"));
 const Home = lazy(() => import("./pages/Home/Home.jsx"));
 const Interview = lazy(() => import("./pages/Interview/Interview.jsx"));
@@ -33,26 +35,27 @@ export default function App() {
       <LinkInterceptor />
       <Routes>
         <Route path="/about" element={<About />} />
-        <Route path="/applications" element={<Applications />} />
+        <Route path="/applications" element={<RequireAuth><Applications /></RequireAuth>} />
         <Route path="/auth/callback" element={<AuthCallback />} />
-        <Route path="/company-dashboard" element={<CompanyDashboard />} />
+        <Route path="/company-dashboard" element={<RequireAuth><CompanyDashboard /></RequireAuth>} />
         <Route path="/contact" element={<Contact />} />
-        <Route path="/cover-letter" element={<CoverLetter />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/cover-letter" element={<RequireAuth><CoverLetter /></RequireAuth>} />
+        <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/help" element={<Help />} />
         <Route path="/" element={<Home />} />
-        <Route path="/interview" element={<Interview />} />
+        <Route path="/interview" element={<RequireAuth><Interview /></RequireAuth>} />
         <Route path="/jobs" element={<Jobs />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/notifications" element={<Notifications />} />
+        <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
         <Route path="/privacy" element={<Privacy />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/resume" element={<Resume />} />
-        <Route path="/roadmap" element={<Roadmap />} />
-        <Route path="/salary" element={<Salary />} />
-        <Route path="/saved-jobs" element={<SavedJobs />} />
-        <Route path="/select-role" element={<SelectRole />} />
-        <Route path="/settings" element={<Settings />} />
+        <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
+        <Route path="/resume" element={<RequireAuth><Resume /></RequireAuth>} />
+        <Route path="/roadmap" element={<RequireAuth><Roadmap /></RequireAuth>} />
+        <Route path="/salary" element={<RequireAuth><Salary /></RequireAuth>} />
+        <Route path="/saved-jobs" element={<RequireAuth><SavedJobs /></RequireAuth>} />
+        <Route path="/select-role" element={<RequireAuth><SelectRole /></RequireAuth>} />
+        <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="*" element={<NotFound />} />

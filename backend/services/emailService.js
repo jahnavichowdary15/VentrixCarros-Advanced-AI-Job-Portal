@@ -86,19 +86,29 @@ async function sendOtpEmail(email, otp, purpose = "signup") {
     console.log(`[DEV_LOG_OTP] (${purpose}) ${email}: ${otp}`);
   }
 
-  const isLogin = purpose === "login";
+  const wording = {
+    login: {
+      subject: "Your VentrixCarros login verification code",
+      heading: "Verify your login",
+      instruction: "Use this code to finish signing in to your VentrixCarros account:"
+    },
+    reset: {
+      subject: "Reset your VentrixCarros password",
+      heading: "Reset your password",
+      instruction: "Use this code to set a new password for your VentrixCarros account:"
+    },
+    signup: {
+      subject: "Your VentrixCarros email verification code",
+      heading: "Verify your email",
+      instruction: "Use this code to verify your email address:"
+    }
+  }[purpose] || {
+    subject: "Your VentrixCarros email verification code",
+    heading: "Verify your email",
+    instruction: "Use this code to verify your email address:"
+  };
 
-  const subject = isLogin
-    ? "Your VentrixCarros login verification code"
-    : "Your VentrixCarros email verification code";
-
-  const heading = isLogin
-    ? "Verify your login"
-    : "Verify your email";
-
-  const instruction = isLogin
-    ? "Use this code to finish signing in to your VentrixCarros account:"
-    : "Use this code to verify your email address:";
+  const { subject, heading, instruction } = wording;
 
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#172033">

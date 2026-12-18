@@ -1,6 +1,7 @@
 import { usePage } from "../../hooks/usePage.js";
 import css from "./Jobs.css?inline";
 import setupPage from "./Jobs.page.js";
+import BackToDashboard from "../../components/BackToDashboard.jsx";
 
 export default function Jobs() {
   usePage({
@@ -23,9 +24,7 @@ export default function Jobs() {
           </a>{" "}
           <nav className="header-actions">
             {" "}
-            <a href="/" className="header-link">
-              Home
-            </a>{" "}
+            <BackToDashboard className="header-link" homeLabel="Home" />{" "}
             <a href="/dashboard" className="dashboard-button">
               Dashboard
             </a>{" "}

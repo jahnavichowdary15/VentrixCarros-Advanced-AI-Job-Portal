@@ -1,0 +1,41 @@
+# Runs the backend and a MySQL database together.
+#   1. cp backend/.env.example backend/.env   and fill it in
+#   2. Set MYSQL_PASSWORD / MYSQL_ROOT_PASSWORD below (or in a root .env file)
+#   3. docker compose up -d --build
+# The API is then on http://localhost:5000
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ventrixcarros
+      MYSQL_USER: ventrix
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-CHANGE_ME_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-CHANGE_ME_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: mysql://ventrix:${MYSQL_PASSWORD:-CHANGE_ME_DB_PASSWORD}@db:3306/ventrixcarros
+    ports:
+      - "5000:5000"
+    volumes:
+      # Profile photos survive restarts and rebuilds.
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
+  uploads:
