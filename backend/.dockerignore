@@ -1,0 +1,17 @@
+node_modules
+npm-debug.log
+.env
+.env.*
+!.env.example
+uploads
+coverage
+dist
+*.log
+Dockerfile
+.dockerignore
+# One-off scripts and old files that don't belong in the image
+*.cjs
+check-password.js
+reset-password.js
+test-openai.js
+routes/resumeRoutes-before-fix.js
