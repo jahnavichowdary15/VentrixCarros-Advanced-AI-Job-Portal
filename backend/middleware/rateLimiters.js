@@ -42,8 +42,16 @@ const aiLimiter = limiter({
   message: "You have reached the hourly limit for AI tools. Please try again later."
 });
 
+// Limit for initiating OAuth sign-in redirects.
+const oauthStartLimiter = limiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  message: "Too many sign-in attempts. Please wait a few minutes and try again."
+});
+
 module.exports = {
   authLimiter,
   emailSendLimiter,
-  aiLimiter
+  aiLimiter,
+  oauthStartLimiter
 };

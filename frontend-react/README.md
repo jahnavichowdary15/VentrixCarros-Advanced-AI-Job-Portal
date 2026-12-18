@@ -54,3 +54,25 @@ time (shared header/footer, an `api` helper, etc.).
 
 Set the project's Root Directory to `frontend-react`; Vite is detected automatically.
 `vercel.json` rewrites every path to `index.html` so routes like `/jobs` work on refresh.
+
+## Authentication setup
+
+### Google OAuth 2.0
+1. In Google Cloud Console, configure the OAuth consent screen (`openid`, `email`, `profile`).
+2. Create an **OAuth client ID** of type **Web application**.
+3. Add these Authorized redirect URIs:
+   - Local development: `http://localhost:5000/api/v1/auth/google/callback`
+   - Production: `https://ventrixcarros-backend.onrender.com/api/v1/auth/google/callback`
+4. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` in `backend/.env`.
+
+### LinkedIn OpenID Connect
+1. In the LinkedIn Developer Portal, create or open your app.
+2. Under **Products**, add **Sign In with LinkedIn using OpenID Connect** (provides `openid`, `profile`, `email`).
+3. Under **Auth**, add these Authorized redirect URLs:
+   - Local development: `http://localhost:5000/api/v1/auth/linkedin/callback`
+   - Production: `https://ventrixcarros-backend.onrender.com/api/v1/auth/linkedin/callback`
+4. Set `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, and `LINKEDIN_REDIRECT_URI` in `backend/.env`.
+
+### Backend environment
+- Set `FRONTEND_URL=http://localhost:3000` locally (or `https://ventrixcarrosai.vercel.app` in production) in `backend/.env`.
+- Optional local testing without Resend: set `NODE_ENV=development` and `DEV_LOG_OTP=true` in `backend/.env` to print verification OTPs to the backend console. Keep `DEV_LOG_OTP=false` (or unset) in production.

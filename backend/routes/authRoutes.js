@@ -11,12 +11,45 @@ const {
 const {
   authenticateToken
 } = require("../middleware/authMiddleware");
-const { emailSendLimiter } = require("../middleware/rateLimiters");
+const {
+  emailSendLimiter,
+  oauthStartLimiter
+} = require("../middleware/rateLimiters");
+const {
+  OAUTH_STATE_COOKIE,
+  OAUTH_HANDOFF_COOKIE,
+  getFrontendUrl,
+  getGoogleConfig,
+  getLinkedInConfig,
+  parseCookies,
+  getOAuthStateCookieOptions,
+  getHandoffCookieOptions,
+  createSignedCookieValue,
+  verifySignedCookieValue,
+  timingSafeMatch,
+  generatePkcePair,
+  buildGoogleAuthUrl,
+  buildLinkedInAuthUrl,
+  exchangeGoogleCode,
+  exchangeLinkedInCode,
+  resolveOAuthUser
+} = require("../services/oauthService");
 const router = express.Router();
 
 const OTP_EXPIRY_MS = 5 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
+const VERIFICATION_TOKEN_TTL_MS = 10 * 60 * 1000;
+const consumedVerificationTokens = new Map();
+
+function pruneConsumedVerificationTokens() {
+  const now = Date.now();
+  for (const [jti, expiresAt] of consumedVerificationTokens.entries()) {
+    if (expiresAt <= now) {
+      consumedVerificationTokens.delete(jti);
+    }
+  }
+}
 
 function normalizeEmail(email) {
   return typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -53,6 +86,7 @@ function publicUser(user) {
     email: user.email,
     role: user.role,
     emailVerified: user.emailVerified,
+    needsRoleSelection: Boolean(user.needsRoleSelection),
   };
 }
 
@@ -198,7 +232,11 @@ router.post("/verify-otp", async (req, res) => {
     }
 
     const verificationToken = jwt.sign(
-      { email, purpose: "signup_email_verification" },
+      {
+        email,
+        purpose: "signup_email_verification",
+        jti: crypto.randomUUID(),
+      },
       process.env.JWT_SECRET,
       { expiresIn: "10m" }
     );
@@ -267,11 +305,21 @@ router.post("/signup", async (req, res) => {
 
     if (
       decoded.purpose !== "signup_email_verification" ||
-      decoded.email !== email
+      decoded.email !== email ||
+      typeof decoded.jti !== "string" ||
+      !decoded.jti
     ) {
       return res.status(400).json({
         success: false,
         message: "Email verification does not match this email address.",
+      });
+    }
+
+    pruneConsumedVerificationTokens();
+    if (consumedVerificationTokens.has(decoded.jti)) {
+      return res.status(400).json({
+        success: false,
+        message: "This email verification has already been used. Please verify your email again.",
       });
     }
 
@@ -286,18 +334,33 @@ router.post("/signup", async (req, res) => {
       });
     }
 
+    consumedVerificationTokens.set(
+      decoded.jti,
+      typeof decoded.exp === "number"
+        ? decoded.exp * 1000
+        : Date.now() + VERIFICATION_TOKEN_TTL_MS
+    );
+
     const passwordHash = await bcrypt.hash(password, 12);
 
-    const user = await prisma.user.create({
-      data: {
-        name,
-        email,
-        passwordHash,
-        role,
-        emailVerified: true,
-        isActive: true,
-      },
-    });
+    let user;
+    try {
+      user = await prisma.user.create({
+        data: {
+          name,
+          email,
+          passwordHash,
+          role,
+          emailVerified: true,
+          isActive: true,
+        },
+      });
+    } catch (createError) {
+      if (createError.code !== "P2002") {
+        consumedVerificationTokens.delete(decoded.jti);
+      }
+      throw createError;
+    }
 
     return res.status(201).json({
       success: true,
@@ -339,7 +402,7 @@ router.post("/login", emailSendLimiter, async (req, res) => {
       where: { email },
     });
 
-    if (!user) {
+    if (!user || !user.passwordHash) {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password.",
@@ -425,9 +488,10 @@ router.post("/resend-login-otp", emailSendLimiter, async (req, res) => {
       where: { email }
     });
 
-    const passwordMatches = user
-      ? await bcrypt.compare(password, user.passwordHash)
-      : false;
+    const passwordMatches =
+      user && user.passwordHash
+        ? await bcrypt.compare(password, user.passwordHash)
+        : false;
 
     if (!user || !passwordMatches) {
       return res.status(401).json({
@@ -641,6 +705,13 @@ router.put("/change-password", authenticateToken, async (req, res) => {
       });
     }
 
+    if (!user.passwordHash) {
+      return res.status(400).json({
+        success: false,
+        message: "This account signs in with Google or LinkedIn and does not have a password set."
+      });
+    }
+
     const passwordMatches = await bcrypt.compare(
       currentPassword,
       user.passwordHash
@@ -675,6 +746,330 @@ router.put("/change-password", authenticateToken, async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to change your password right now."
+    });
+  }
+});
+
+// ========================================
+// OAUTH (GOOGLE & LINKEDIN)
+// ========================================
+
+function redirectWithOAuthError(res, message) {
+  const frontendUrl = getFrontendUrl();
+  return res.redirect(
+    `${frontendUrl}/login?error=${encodeURIComponent(message)}`
+  );
+}
+
+function clearCookie(res, name, options) {
+  const { maxAge: _ignored, ...clearOptions } = options;
+  res.clearCookie(name, clearOptions);
+}
+
+router.get("/google", oauthStartLimiter, (req, res) => {
+  try {
+    const config = getGoogleConfig();
+    if (!config) {
+      return redirectWithOAuthError(res, "Google login is not configured yet.");
+    }
+
+    const state = crypto.randomBytes(32).toString("hex");
+    const { codeVerifier, codeChallenge } = generatePkcePair();
+    const stateCookieValue = createSignedCookieValue(
+      { provider: "google", state, codeVerifier },
+      "10m"
+    );
+
+    res.cookie(OAUTH_STATE_COOKIE, stateCookieValue, getOAuthStateCookieOptions());
+    return res.redirect(buildGoogleAuthUrl(config, state, codeChallenge));
+  } catch (error) {
+    console.error("Google OAuth start failed:", error.message);
+    return redirectWithOAuthError(
+      res,
+      "Unable to start Google sign-in. Please try again."
+    );
+  }
+});
+
+router.get("/google/callback", async (req, res) => {
+  const stateCookieOptions = getOAuthStateCookieOptions();
+  const cookies = parseCookies(req.headers.cookie);
+  clearCookie(res, OAUTH_STATE_COOKIE, stateCookieOptions);
+
+  try {
+    const config = getGoogleConfig();
+    if (!config) {
+      return redirectWithOAuthError(res, "Google login is not configured yet.");
+    }
+
+    if (req.query.error) {
+      const message =
+        req.query.error === "access_denied"
+          ? "Google sign-in was cancelled."
+          : "Google sign-in could not be completed. Please try again.";
+      return redirectWithOAuthError(res, message);
+    }
+
+    const code = typeof req.query.code === "string" ? req.query.code : "";
+    const state = typeof req.query.state === "string" ? req.query.state : "";
+    const statePayload = verifySignedCookieValue(cookies[OAUTH_STATE_COOKIE]);
+
+    if (
+      !code ||
+      !state ||
+      !statePayload ||
+      statePayload.provider !== "google" ||
+      typeof statePayload.codeVerifier !== "string" ||
+      !timingSafeMatch(statePayload.state, state)
+    ) {
+      return redirectWithOAuthError(
+        res,
+        "Your Google sign-in session expired or could not be verified. Please try again."
+      );
+    }
+
+    const profile = await exchangeGoogleCode(
+      config,
+      code,
+      statePayload.codeVerifier
+    );
+
+    if (!profile.providerAccountId || !profile.email) {
+      return redirectWithOAuthError(
+        res,
+        "Google did not provide an email address for your account."
+      );
+    }
+
+    if (profile.emailVerified !== true) {
+      return redirectWithOAuthError(
+        res,
+        "Your Google email address is not verified."
+      );
+    }
+
+    const user = await resolveOAuthUser({
+      provider: "google",
+      providerAccountId: profile.providerAccountId,
+      email: profile.email,
+      name: profile.name
+    });
+
+    const handoffCookieValue = createSignedCookieValue(
+      { sub: user.id, purpose: "oauth_handoff" },
+      "2m"
+    );
+
+    res.cookie(OAUTH_HANDOFF_COOKIE, handoffCookieValue, getHandoffCookieOptions());
+    return res.redirect(`${getFrontendUrl()}/auth/callback`);
+  } catch (error) {
+    console.error("Google OAuth callback failed:", error.message);
+    return redirectWithOAuthError(
+      res,
+      error.status === 403
+        ? error.message
+        : "Google sign-in failed. Please try again."
+    );
+  }
+});
+
+router.get("/linkedin", oauthStartLimiter, (req, res) => {
+  try {
+    const config = getLinkedInConfig();
+    if (!config) {
+      return redirectWithOAuthError(
+        res,
+        "LinkedIn login is not configured yet."
+      );
+    }
+
+    const state = crypto.randomBytes(32).toString("hex");
+    const stateCookieValue = createSignedCookieValue(
+      { provider: "linkedin", state },
+      "10m"
+    );
+
+    res.cookie(OAUTH_STATE_COOKIE, stateCookieValue, getOAuthStateCookieOptions());
+    return res.redirect(buildLinkedInAuthUrl(config, state));
+  } catch (error) {
+    console.error("LinkedIn OAuth start failed:", error.message);
+    return redirectWithOAuthError(
+      res,
+      "Unable to start LinkedIn sign-in. Please try again."
+    );
+  }
+});
+
+router.get("/linkedin/callback", async (req, res) => {
+  const stateCookieOptions = getOAuthStateCookieOptions();
+  const cookies = parseCookies(req.headers.cookie);
+  clearCookie(res, OAUTH_STATE_COOKIE, stateCookieOptions);
+
+  try {
+    const config = getLinkedInConfig();
+    if (!config) {
+      return redirectWithOAuthError(
+        res,
+        "LinkedIn login is not configured yet."
+      );
+    }
+
+    if (req.query.error) {
+      const errCode = String(req.query.error);
+      const message =
+        errCode === "user_cancelled_login" ||
+        errCode === "user_cancelled_authorize" ||
+        errCode === "access_denied"
+          ? "LinkedIn sign-in was cancelled."
+          : "LinkedIn sign-in could not be completed. Please try again.";
+      return redirectWithOAuthError(res, message);
+    }
+
+    const code = typeof req.query.code === "string" ? req.query.code : "";
+    const state = typeof req.query.state === "string" ? req.query.state : "";
+    const statePayload = verifySignedCookieValue(cookies[OAUTH_STATE_COOKIE]);
+
+    if (
+      !code ||
+      !state ||
+      !statePayload ||
+      statePayload.provider !== "linkedin" ||
+      !timingSafeMatch(statePayload.state, state)
+    ) {
+      return redirectWithOAuthError(
+        res,
+        "Your LinkedIn sign-in session expired or could not be verified. Please try again."
+      );
+    }
+
+    const profile = await exchangeLinkedInCode(config, code);
+
+    if (!profile.providerAccountId || !profile.email) {
+      return redirectWithOAuthError(
+        res,
+        "LinkedIn did not provide an email address for your account."
+      );
+    }
+
+    if (profile.emailVerified !== true) {
+      return redirectWithOAuthError(
+        res,
+        "Your LinkedIn email address is not verified."
+      );
+    }
+
+    const user = await resolveOAuthUser({
+      provider: "linkedin",
+      providerAccountId: profile.providerAccountId,
+      email: profile.email,
+      name: profile.name
+    });
+
+    const handoffCookieValue = createSignedCookieValue(
+      { sub: user.id, purpose: "oauth_handoff" },
+      "2m"
+    );
+
+    res.cookie(OAUTH_HANDOFF_COOKIE, handoffCookieValue, getHandoffCookieOptions());
+    return res.redirect(`${getFrontendUrl()}/auth/callback`);
+  } catch (error) {
+    console.error("LinkedIn OAuth callback failed:", error.message);
+    return redirectWithOAuthError(
+      res,
+      error.status === 403
+        ? error.message
+        : "LinkedIn sign-in failed. Please try again."
+    );
+  }
+});
+
+router.post("/oauth/session", async (req, res) => {
+  const cookies = parseCookies(req.headers.cookie);
+  const handoffToken = cookies[OAUTH_HANDOFF_COOKIE];
+  clearCookie(res, OAUTH_HANDOFF_COOKIE, getHandoffCookieOptions());
+
+  try {
+    const payload = verifySignedCookieValue(handoffToken);
+    if (
+      !payload ||
+      payload.purpose !== "oauth_handoff" ||
+      typeof payload.sub !== "string" ||
+      !payload.sub
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Your social sign-in session has expired. Please try again."
+      });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: payload.sub }
+    });
+
+    if (!user || !user.isActive) {
+      return res.status(401).json({
+        success: false,
+        message: "User account not found or disabled."
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: "Login successful.",
+      token: createToken(user),
+      user: publicUser(user),
+      needsRoleSelection: Boolean(user.needsRoleSelection)
+    });
+  } catch (error) {
+    console.error("OAuth session handoff failed:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to complete social sign-in right now."
+    });
+  }
+});
+
+router.post("/select-role", authenticateToken, async (req, res) => {
+  try {
+    const role = req.body?.role;
+
+    if (!["JOB_SEEKER", "COMPANY"].includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a valid account type."
+      });
+    }
+
+    const existing = await prisma.user.findUnique({
+      where: { id: req.auth.userId }
+    });
+
+    if (!existing || !existing.isActive) {
+      return res.status(404).json({
+        success: false,
+        message: "User account not found or disabled."
+      });
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id: existing.id },
+      data: {
+        role,
+        needsRoleSelection: false
+      }
+    });
+
+    return res.json({
+      success: true,
+      message: "Account role saved.",
+      token: createToken(updatedUser),
+      user: publicUser(updatedUser)
+    });
+  } catch (error) {
+    console.error("Select role failed:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to save your account role right now."
     });
   }
 });

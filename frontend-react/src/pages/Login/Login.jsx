@@ -1,4 +1,5 @@
 import { usePage } from "../../hooks/usePage.js";
+import OAuthButtons from "../../components/OAuthButtons.jsx";
 import css from "./Login.css?inline";
 import setupPage from "./Login.page.js";
 
@@ -134,7 +135,8 @@ export default function Login() {
                 <span id="loginButtonText">Login to your account</span>{" "}
               </button>{" "}
             </form>{" "}
-            <div className="divider">SECURE ACCESS</div>{" "}
+            <div className="divider">or continue with</div>{" "}
+            <OAuthButtons />{" "}
             <p className="signup-link">
               {" "}
               {"Don't have an account?"} <a href="/signup">Sign up</a>{" "}
