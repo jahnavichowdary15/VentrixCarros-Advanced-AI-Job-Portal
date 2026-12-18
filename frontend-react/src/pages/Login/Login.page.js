@@ -2,6 +2,8 @@
 // It runs once after the page mounts. listen() and timers are cleaned up on unmount.
 import { API_ORIGIN } from "../../config.js";
 
+import { takeRedirect } from "../../auth.js";
+
 export default function setupPage({ navigate, listen, unlisten, timers }) {
 
 
@@ -51,6 +53,9 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
 
     const initialParams = new URLSearchParams(window.location.search);
     const oauthError = initialParams.get("error");
+    if (!oauthError && initialParams.get("auth") === "required") {
+      showMessage(loginMessage, "Please log in or create a free account to use this feature.", "info");
+    }
     if (oauthError) {
       showMessage(loginMessage, oauthError, "error");
       initialParams.delete("error");
@@ -288,7 +293,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
           throw new Error("Your account has an unsupported role. Contact support.");
         }
 
-        navigate.replace(destination);
+        navigate.replace(takeRedirect(role, destination));
       } catch (error) {
         showMessage(otpMessage, error.message, "error");
       } finally {

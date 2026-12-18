@@ -2,6 +2,8 @@
 // It runs once after the page mounts. listen() and timers are cleaned up on unmount.
 import { API_ORIGIN } from "../../config.js";
 
+import { takeRedirect } from "../../auth.js";
+
 export default function setupPage({ navigate, listen, unlisten, timers }) {
 
 
@@ -406,7 +408,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
         const destination =
           role === "COMPANY" ? "/company-dashboard" : "/dashboard";
 
-        navigate.replace(destination);
+        navigate.replace(takeRedirect(role, destination));
 
       } catch (error) {
         showMessage(otpMessage, error.message);

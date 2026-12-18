@@ -1,8 +1,14 @@
 import { usePage } from "../../hooks/usePage.js";
 import css from "./Home.css?inline";
 import setupPage from "./Home.page.js";
-import { useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import {
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 export default function Home() {
   usePage({
     title: "VentrixCarros | Your AI Career Workspace",
@@ -20,8 +26,117 @@ export default function Home() {
   };
 
   const shouldReduceMotion = useReducedMotion();
-  const reduceProcessMotion = useReducedMotion();
-  const reduceWorkspaceMotion = useReducedMotion();
+
+  // Entrance animations wait until the loading screen has gone.
+  const [ready, setReady] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onReady = () => setReady(true);
+    window.addEventListener("ventrix:home-ready", onReady);
+    if (!document.body.classList.contains("loading")) setReady(true);
+    return () => window.removeEventListener("ventrix:home-ready", onReady);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Thin progress bar at the top that fills as the page is scrolled.
+  const { scrollYProgress } = useScroll();
+  const progressScale = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 25,
+    restDelta: 0.001,
+  });
+
+  // Gentle zoom and fade on the hero video while scrolling past it.
+  const heroRef = useRef(null);
+  const { scrollYProgress: heroProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const heroScale = useTransform(
+    heroProgress,
+    [0, 1],
+    [1, shouldReduceMotion ? 1 : 1.12]
+  );
+  const heroOpacity = useTransform(
+    heroProgress,
+    [0, 1],
+    [1, shouldReduceMotion ? 1 : 0.35]
+  );
+
+  const ease = [0.22, 1, 0.36, 1];
+
+  const headerVariants = {
+    hidden: { y: shouldReduceMotion ? 0 : -90, opacity: 0 },
+    visible: {
+      y: 0,
+      opacity: 1,
+      transition: {
+        duration: shouldReduceMotion ? 0 : 0.7,
+        ease,
+        staggerChildren: shouldReduceMotion ? 0 : 0.07,
+        delayChildren: shouldReduceMotion ? 0 : 0.2,
+      },
+    },
+  };
+
+  const navItemVariants = {
+    hidden: { y: shouldReduceMotion ? 0 : -12, opacity: 0 },
+    visible: {
+      y: 0,
+      opacity: 1,
+      transition: { duration: shouldReduceMotion ? 0 : 0.45, ease },
+    },
+  };
+
+  const heroActionsVariants = {
+    hidden: {},
+    visible: {
+      transition: {
+        staggerChildren: shouldReduceMotion ? 0 : 0.15,
+        delayChildren: shouldReduceMotion ? 0 : 0.45,
+      },
+    },
+  };
+
+  const heroButtonVariants = {
+    hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 30 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: shouldReduceMotion ? 0 : 0.7, ease },
+    },
+  };
+
+  const buttonMotion = shouldReduceMotion
+    ? {}
+    : {
+        whileHover: { scale: 1.05, y: -2 },
+        whileTap: { scale: 0.97 },
+        transition: { type: "spring", stiffness: 400, damping: 22 },
+      };
+
+  const footerVariants = {
+    hidden: {},
+    visible: {
+      transition: { staggerChildren: shouldReduceMotion ? 0 : 0.1 },
+    },
+  };
+
+  const footerItemVariants = {
+    hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 30 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: shouldReduceMotion ? 0 : 0.6, ease },
+    },
+  };
 
   const containerVariants = {
     hidden: {},
@@ -41,8 +156,8 @@ export default function Home() {
       opacity: 1,
       y: 0,
       transition: {
-        duration: shouldReduceMotion ? 0 : 0.65,
-        ease: "easeOut",
+        duration: shouldReduceMotion ? 0 : 0.7,
+        ease: [0.22, 1, 0.36, 1],
       },
     },
   };
@@ -104,84 +219,6 @@ export default function Home() {
     },
   ];
 
-  const journeyHeadingAnimation = {
-    hidden: {
-      opacity: 0,
-      y: reduceProcessMotion ? 0 : 25,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: reduceProcessMotion ? 0 : 0.6,
-        ease: "easeOut",
-      },
-    },
-  };
-
-  const journeyGridAnimation = {
-    hidden: {},
-    visible: {
-      transition: {
-        staggerChildren: reduceProcessMotion ? 0 : 0.15,
-      },
-    },
-  };
-
-  const journeyCardAnimation = {
-    hidden: {
-      opacity: 0,
-      y: reduceProcessMotion ? 0 : 35,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: reduceProcessMotion ? 0 : 0.65,
-        ease: "easeOut",
-      },
-    },
-  };
-
-  const workspaceHeadingVariants = {
-    hidden: {
-      opacity: 0,
-      y: reduceWorkspaceMotion ? 0 : 25,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: reduceWorkspaceMotion ? 0 : 0.6,
-        ease: "easeOut",
-      },
-    },
-  };
-
-  const workspaceGridVariants = {
-    hidden: {},
-    visible: {
-      transition: {
-        staggerChildren: reduceWorkspaceMotion ? 0 : 0.15,
-      },
-    },
-  };
-
-  const workspaceCardVariants = {
-    hidden: {
-      opacity: 0,
-      y: reduceWorkspaceMotion ? 0 : 35,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: reduceWorkspaceMotion ? 0 : 0.65,
-        ease: "easeOut",
-      },
-    },
-  };
-
   return (
     <>
       <div
@@ -214,7 +251,17 @@ export default function Home() {
           </button>
         </div>
       </div>
-      <header className="site-header">
+      <motion.div
+        className="scroll-progress"
+        style={{ scaleX: progressScale }}
+        aria-hidden="true"
+      />
+      <motion.header
+        className={`site-header ${scrolled ? "scrolled" : ""}`}
+        variants={headerVariants}
+        initial="hidden"
+        animate={ready ? "visible" : "hidden"}
+      >
         <div className="container navbar">
           {/* Logo */}
           <a
@@ -255,34 +302,45 @@ export default function Home() {
             id="mainNavigation"
             aria-label="Main navigation"
           >
-            <a href="#home" onClick={closeMenu}>
+            <motion.a variants={navItemVariants} href="#home" onClick={closeMenu}>
               Home
-            </a>
-            <a href="/jobs" onClick={closeMenu}>
+            </motion.a>
+            <motion.a variants={navItemVariants} href="/jobs" onClick={closeMenu}>
               Find jobs
-            </a>
-            <a href="#aiTools" onClick={closeMenu}>
+            </motion.a>
+            <motion.a variants={navItemVariants} href="#aiTools" onClick={closeMenu}>
               AI tools
-            </a>
-            <a href="/about" onClick={closeMenu}>
+            </motion.a>
+            <motion.a variants={navItemVariants} href="/about" onClick={closeMenu}>
               About
-            </a>
+            </motion.a>
 
-            <div className="nav-actions">
-              <a href="/login" className="btn btn-outline" onClick={closeMenu}>
+            <motion.div className="nav-actions" variants={navItemVariants}>
+              <motion.a
+                href="/login"
+                className="btn btn-outline"
+                onClick={closeMenu}
+                {...buttonMotion}
+              >
                 Log in
-              </a>
-              <a href="/signup" className="btn btn-primary" onClick={closeMenu}>
+              </motion.a>
+              <motion.a
+                href="/signup"
+                className="btn btn-primary"
+                onClick={closeMenu}
+                {...buttonMotion}
+              >
                 Get started
-              </a>
-            </div>
+              </motion.a>
+            </motion.div>
           </nav>
         </div>
-      </header>
+      </motion.header>
       <main>
-        <section className="hero-section" id="home">
+        <section className="hero-section" id="home" ref={heroRef}>
           <div className="hero-video-wrap">
-            <video
+            <motion.video
+              style={{ scale: heroScale, opacity: heroOpacity }}
               className="hero-video"
               autoPlay
               muted
@@ -291,19 +349,34 @@ export default function Home() {
               preload="auto"
             >
               <source src="/ventrix-job-video.mp4" type="video/mp4" />
-            </video>
+            </motion.video>
 
             <div className="hero-overlay"></div>
 
-            <div className="hero-actions">
-              <a href="/jobs" className="btn btn-primary">
+            <motion.div
+              className="hero-actions"
+              variants={heroActionsVariants}
+              initial="hidden"
+              animate={ready ? "visible" : "hidden"}
+            >
+              <motion.a
+                href="/jobs"
+                className="btn btn-primary"
+                variants={heroButtonVariants}
+                {...buttonMotion}
+              >
                 Find your next job
-              </a>
+              </motion.a>
 
-              <a href="/signup" className="btn btn-outline">
+              <motion.a
+                href="/signup"
+                className="btn btn-outline"
+                variants={heroButtonVariants}
+                {...buttonMotion}
+              >
                 Create free profile
-              </a>
-            </div>
+              </motion.a>
+            </motion.div>
           </div>
         </section>
         <motion.section
@@ -345,9 +418,17 @@ export default function Home() {
                   }
                 >
                   <div className="ai-tool-top">
-                    <div className={`ai-tool-icon ${tool.className}`}>
+                    <motion.div
+                      className={`ai-tool-icon ${tool.className}`}
+                      whileHover={
+                        shouldReduceMotion
+                          ? undefined
+                          : { rotate: 12, scale: 1.12 }
+                      }
+                      transition={{ type: "spring", stiffness: 300, damping: 15 }}
+                    >
                       {tool.icon}
-                    </div>
+                    </motion.div>
 
                     <span className="ai-badge">AI POWERED</span>
                   </div>
@@ -365,125 +446,18 @@ export default function Home() {
             </motion.div>
           </div>
         </motion.section>
-        <section className="cta-section">
-          <div className="cta-glow cta-glow-one"></div>
-          <div className="cta-glow cta-glow-two"></div>
-
-          <div className="container">
-            <div className="cta-content">
-              {/* Left Content */}
-              <div className="cta-text">
-                <div className="cta-eyebrow">
-                  <span className="cta-eyebrow-dot"></span>
-                  YOUR NEXT OPPORTUNITY IS WAITING
-                </div>
-
-                <h2>
-                  Ready to move your career
-                  <span> forward?</span>
-                </h2>
-
-                <p>
-                  Create your free job-seeker profile and unlock a smarter way
-                  to discover opportunities, improve your applications, and
-                  prepare for your next big career move.
-                </p>
-
-                <div className="cta-actions">
-                  <a href="/signup" className="cta-primary-btn">
-                    Create free account
-                    <span>→</span>
-                  </a>
-
-                  <a href="/jobs" className="cta-secondary-link">
-                    Explore opportunities
-                    <span>↗</span>
-                  </a>
-                </div>
-
-                <div className="cta-trust">
-                  <span>✓ Free to get started</span>
-                  <span className="cta-trust-divider"></span>
-                  <span>✓ AI-powered career tools</span>
-                </div>
-              </div>
-
-              {/* Right Visual */}
-              <div className="cta-visual">
-                <div className="cta-visual-glow"></div>
-
-                <div className="cta-dashboard-card">
-                  <div className="cta-dashboard-header">
-                    <div>
-                      <span className="cta-dashboard-label">
-                        YOUR CAREER JOURNEY
-                      </span>
-                      <h3>Ready for your next step?</h3>
-                    </div>
-
-                    <div className="cta-dashboard-icon">✦</div>
-                  </div>
-
-                  <div className="cta-progress-area">
-                    <div className="cta-progress-info">
-                      <span>Career readiness</span>
-                      <strong>85%</strong>
-                    </div>
-
-                    <div className="cta-progress-track">
-                      <div className="cta-progress-fill"></div>
-                    </div>
-                  </div>
-
-                  <div className="cta-feature-list">
-                    <div className="cta-feature-item">
-                      <div className="cta-feature-icon cta-purple">✧</div>
-                      <div>
-                        <strong>AI Resume Analyzer</strong>
-                        <span>Make your resume stand out</span>
-                      </div>
-                      <span className="cta-feature-check">✓</span>
-                    </div>
-
-                    <div className="cta-feature-item">
-                      <div className="cta-feature-icon cta-orange">↗</div>
-                      <div>
-                        <strong>Smart Job Matching</strong>
-                        <span>Discover relevant opportunities</span>
-                      </div>
-                      <span className="cta-feature-check">✓</span>
-                    </div>
-
-                    <div className="cta-feature-item">
-                      <div className="cta-feature-icon cta-green">◎</div>
-                      <div>
-                        <strong>Interview Preparation</strong>
-                        <span>Build confidence and improve</span>
-                      </div>
-                      <span className="cta-feature-check">✓</span>
-                    </div>
-                  </div>
-
-                  <div className="cta-dashboard-footer">
-                    <span className="cta-live-dot"></span>
-                    Your career workspace is waiting
-                  </div>
-                </div>
-
-                <div className="cta-floating-badge">
-                  <span>✦</span>
-                  AI-powered career growth
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
       <footer className="site-footer">
         <div className="footer-main">
-          <div className="container footer-grid">
+          <motion.div
+            className="container footer-grid"
+            variants={footerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.2 }}
+          >
             {/* Brand */}
-            <div className="footer-brand">
+            <motion.div className="footer-brand" variants={footerItemVariants}>
               <a
                 href="#home"
                 className="footer-logo"
@@ -531,41 +505,47 @@ export default function Home() {
                   f
                 </a>
               </div>
-            </div>
+            </motion.div>
 
             {/* Opportunities */}
-            <div className="footer-column">
+            <motion.div className="footer-column" variants={footerItemVariants}>
               <h3>Explore</h3>
               <a href="/jobs">Find jobs</a>
               <a href="/saved-jobs">Saved jobs</a>
               <a href="/applications">Applications</a>
               <a href="/profile">My profile</a>
-            </div>
+            </motion.div>
 
             {/* AI Tools */}
-            <div className="footer-column">
+            <motion.div className="footer-column" variants={footerItemVariants}>
               <h3>AI career tools</h3>
               <a href="/resume">Resume analyzer</a>
               <a href="/interview">Mock interview</a>
               <a href="/cover-letter">Cover letter</a>
               <a href="/roadmap">Career roadmap</a>
               <a href="/salary">Salary insights</a>
-            </div>
+            </motion.div>
 
             {/* Company */}
-            <div className="footer-column">
+            <motion.div className="footer-column" variants={footerItemVariants}>
               <h3>Company</h3>
               <a href="/about">About us</a>
               <a href="/help">Help center</a>
               <a href="/contact">Contact us</a>
               <a href="/privacy">Privacy policy</a>
               <a href="/terms">Terms of service</a>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
         </div>
 
         {/* Footer Highlight */}
-        <div className="container footer-highlight">
+        <motion.div
+          className="container footer-highlight"
+          initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 40, scale: shouldReduceMotion ? 1 : 0.97 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.7, ease }}
+        >
           <div className="footer-highlight-content">
             <div className="footer-highlight-icon">✦</div>
             <div>
@@ -576,10 +556,10 @@ export default function Home() {
             </div>
           </div>
 
-          <a href="/signup" className="footer-cta-link">
+          <motion.a href="/signup" className="footer-cta-link" {...buttonMotion}>
             Get started <span>→</span>
-          </a>
-        </div>
+          </motion.a>
+        </motion.div>
 
         {/* Bottom Bar */}
         <div className="footer-bottom">

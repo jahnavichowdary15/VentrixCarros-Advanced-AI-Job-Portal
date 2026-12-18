@@ -19,6 +19,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
       loaderHidden = true;
       loaderScreen.classList.add("hide");
       document.body.classList.remove("loading");
+      window.dispatchEvent(new Event("ventrix:home-ready"));
     }
 
     listen(window, "load", () => {

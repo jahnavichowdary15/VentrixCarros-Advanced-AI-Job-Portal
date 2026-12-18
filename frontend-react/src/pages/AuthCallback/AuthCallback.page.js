@@ -1,5 +1,7 @@
 import { API_ORIGIN } from "../../config.js";
 
+import { takeRedirect } from "../../auth.js";
+
 export default function setupPage({ navigate }) {
   const statusEl = document.getElementById("callbackStatus");
 
@@ -46,7 +48,9 @@ export default function setupPage({ navigate }) {
       }
 
       const role = String(result.user.role || "").toUpperCase();
-      navigate.replace(role === "COMPANY" ? "/company-dashboard" : "/dashboard");
+      navigate.replace(
+        takeRedirect(role, role === "COMPANY" ? "/company-dashboard" : "/dashboard")
+      );
     } catch (error) {
       navigate.replace(
         `/login?error=${encodeURIComponent(
