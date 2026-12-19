@@ -16,6 +16,7 @@ const Help = lazy(() => import("./pages/Help/Help.jsx"));
 const Home = lazy(() => import("./pages/Home/Home.jsx"));
 const Interview = lazy(() => import("./pages/Interview/Interview.jsx"));
 const Jobs = lazy(() => import("./pages/Jobs/Jobs.jsx"));
+const JobDetails = lazy(() => import("./pages/JobDetails/JobDetails.jsx"));
 const Login = lazy(() => import("./pages/Login/Login.jsx"));
 const Notifications = lazy(() => import("./pages/Notifications/Notifications.jsx"));
 const Privacy = lazy(() => import("./pages/Privacy/Privacy.jsx"));
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/interview" element={<RequireAuth><Interview /></RequireAuth>} />
         <Route path="/jobs" element={<Jobs />} />
+        <Route path="/job-details" element={<JobDetails />} />
         <Route path="/login" element={<Login />} />
         <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
         <Route path="/privacy" element={<Privacy />} />

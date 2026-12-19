@@ -1,10 +1,49 @@
 const express = require("express");
+const path = require("path");
+const multer = require("multer");
+const hireIntegration = require("../services/hireIntegration");
 const {
   authenticateToken,
   authorizeRoles
 } = require("../middleware/authMiddleware");
 
 const router = express.Router();
+
+const RESUME_TYPES = {
+  ".pdf": ["application/pdf"],
+  ".doc": ["application/msword"],
+  ".docx": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+  ".txt": ["text/plain"],
+};
+
+// Optional resume file for applications. Kept in memory and passed straight
+// to Ventrix Hire; the portal does not store it.
+const resumeUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, callback) => {
+    const extension = path.extname(file.originalname || "").toLowerCase();
+    const allowed = RESUME_TYPES[extension];
+    if (!allowed || !allowed.includes(file.mimetype)) {
+      const error = new Error("Resume must be a PDF, DOC, DOCX or TXT file.");
+      error.status = 400;
+      return callback(error);
+    }
+    callback(null, true);
+  },
+});
+
+function optionalResume(req, res, next) {
+  resumeUpload.single("resume")(req, res, (error) => {
+    if (!error) return next();
+    const status = error.code === "LIMIT_FILE_SIZE" ? 413 : error.status || 400;
+    const message =
+      error.code === "LIMIT_FILE_SIZE"
+        ? "Resume files must be 5 MB or smaller."
+        : error.message;
+    return res.status(status).json({ success: false, message });
+  });
+}
 
 function activeJobFilter() {
   return {
@@ -34,11 +73,12 @@ router.post(
   "/",
   authenticateToken,
   authorizeRoles("JOB_SEEKER"),
+  optionalResume,
   async (req, res, next) => {
     try {
       const prisma = req.app.locals.prisma;
 
-      const { jobId, coverLetter, resumeUrl } = req.body;
+      const { jobId, coverLetter, resumeUrl } = req.body || {};
 
       if (typeof jobId !== "string" || !jobId.trim()) {
         return res.status(400).json({
@@ -75,7 +115,9 @@ router.post(
           ...activeJobFilter()
         },
         select: {
-          id: true
+          id: true,
+          externalSource: true,
+          externalId: true
         }
       });
 
@@ -103,12 +145,44 @@ router.post(
         });
       }
 
+      // Jobs from Ventrix Hire: send the application to the company's HR team first.
+      let hireApplication = null;
+      if (hireIntegration.isHireJob(job)) {
+        const user = await prisma.user.findUnique({
+          where: { id: req.auth.userId },
+          select: { email: true, name: true, profile: true }
+        });
+
+        try {
+          hireApplication = await hireIntegration.submitApplication({
+            job,
+            user,
+            profile: user?.profile,
+            resumeFile: req.file,
+            consent: ["true", "on", true].includes(req.body?.communicationConsent)
+          });
+        } catch (error) {
+          console.error("Could not send application to Ventrix Hire:", error.message);
+          const status = [400, 404, 409, 413].includes(error.status) ? error.status : 502;
+          return res.status(status).json({
+            success: false,
+            message:
+              status === 502
+                ? "We could not send your application to the company right now. Please try again in a few minutes."
+                : error.message
+          });
+        }
+      }
+
       const application = await prisma.application.create({
         data: {
           userId: req.auth.userId,
           jobId: job.id,
           coverLetter: coverLetter?.trim() || null,
-          resumeUrl: resumeUrl?.trim() || null
+          resumeUrl: resumeUrl?.trim() || null,
+          ...(hireApplication
+            ? { externalId: hireApplication.externalId, status: hireApplication.status }
+            : {})
         },
         include: {
           job: {
@@ -148,6 +222,16 @@ router.get(
   async (req, res, next) => {
     try {
       const prisma = req.app.locals.prisma;
+
+      // Pick up the latest HR decisions from Ventrix Hire (waits at most 4 seconds).
+      if (hireIntegration.isEnabled()) {
+        await Promise.race([
+          hireIntegration
+            .syncApplicationStatuses(prisma, { userId: req.auth.userId })
+            .catch((error) => console.error("Hire status sync failed:", error.message)),
+          new Promise((resolve) => setTimeout(resolve, 4000))
+        ]);
+      }
 
       const applications = await prisma.application.findMany({
         where: {
@@ -217,6 +301,28 @@ router.patch(
           success: false,
           message: "This application cannot be withdrawn in its current status."
         });
+      }
+
+      // Tell Ventrix Hire as well, so HR sees the withdrawal.
+      if (application.externalId && hireIntegration.isEnabled()) {
+        const user = await prisma.user.findUnique({
+          where: { id: req.auth.userId },
+          select: { email: true }
+        });
+        try {
+          await hireIntegration.withdrawApplication(application, user.email);
+        } catch (error) {
+          console.error("Could not withdraw application in Ventrix Hire:", error.message);
+          if (error.status === 400) {
+            return res.status(400).json({ success: false, message: error.message });
+          }
+          if (error.status !== 404) {
+            return res.status(502).json({
+              success: false,
+              message: "We could not reach the company right now. Please try again in a few minutes."
+            });
+          }
+        }
       }
 
       const updatedApplication = await prisma.application.update({

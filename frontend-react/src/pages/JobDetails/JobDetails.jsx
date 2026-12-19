@@ -1,0 +1,335 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { usePage } from "../../hooks/usePage.js";
+import { API_ORIGIN } from "../../config.js";
+import { getToken, rememberRedirect } from "../../auth.js";
+import BackToDashboard from "../../components/BackToDashboard.jsx";
+import jobsCss from "../Jobs/Jobs.css?inline";
+import css from "./JobDetails.css?inline";
+
+const API_BASE = API_ORIGIN + "/api/v1";
+const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+const RESUME_EXTENSIONS = [".pdf", ".doc", ".docx", ".txt"];
+
+const JOB_TYPES = {
+  FULL_TIME: "Full time",
+  PART_TIME: "Part time",
+  INTERNSHIP: "Internship",
+  CONTRACT: "Contract",
+  REMOTE: "Remote",
+};
+
+const STATUS_LABELS = {
+  APPLIED: "Applied",
+  UNDER_REVIEW: "Under review",
+  SHORTLISTED: "Shortlisted",
+  INTERVIEW: "Interview",
+  OFFERED: "Offered",
+  REJECTED: "Not selected",
+  WITHDRAWN: "Withdrawn",
+};
+
+function storedUser() {
+  try {
+    return JSON.parse(
+      localStorage.getItem("ventrixUser") || sessionStorage.getItem("ventrixUser") || "null"
+    );
+  } catch {
+    return null;
+  }
+}
+
+async function api(path, options = {}) {
+  const token = getToken();
+  let response;
+  try {
+    response = await fetch(API_BASE + path, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+  } catch {
+    throw new Error("Cannot connect to the server. Please try again in a moment.");
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.success === false) {
+    const error = new Error(data.message || `Request failed (${response.status}).`);
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+function formatSalary(job) {
+  const { salaryMin, salaryMax } = job;
+  const currency = job.salaryCurrency || "INR";
+  const format = (value) => Number(value).toLocaleString("en-IN");
+  if (salaryMin && salaryMax) return `${currency} ${format(salaryMin)} – ${format(salaryMax)}`;
+  if (salaryMin) return `From ${currency} ${format(salaryMin)}`;
+  if (salaryMax) return `Up to ${currency} ${format(salaryMax)}`;
+  return null;
+}
+
+function formatDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export default function JobDetails() {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const jobId = params.get("id") || "";
+
+  const [job, setJob] = useState(null);
+  const [loadError, setLoadError] = useState("");
+  const [application, setApplication] = useState(null);
+  const [resume, setResume] = useState(null);
+  const [coverLetter, setCoverLetter] = useState("");
+  const [consent, setConsent] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  usePage({
+    title: job ? `${job.title} | VentrixCarros` : "Job details | VentrixCarros",
+    description: "Job details and application on VentrixCarros.",
+    css: jobsCss + "\n" + css,
+    bodyClass: "",
+  });
+
+  const token = getToken();
+  const user = storedUser();
+  const role = String(user?.role || "").toUpperCase();
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!jobId) {
+      setLoadError("No job was selected.");
+      return undefined;
+    }
+
+    api(`/jobs/${encodeURIComponent(jobId)}`)
+      .then((data) => !cancelled && setJob(data.job))
+      .catch((error) =>
+        !cancelled &&
+        setLoadError(error.status === 404 ? "This job is no longer available." : error.message)
+      );
+
+    if (token && role === "JOB_SEEKER") {
+      api("/applications/me")
+        .then((data) => {
+          if (cancelled) return;
+          const existing = (data.applications || []).find((item) => item.jobId === jobId);
+          if (existing) setApplication(existing);
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [jobId, token, role]);
+
+  function goToLogin() {
+    rememberRedirect(`/job-details?id=${encodeURIComponent(jobId)}`);
+    navigate("/login?auth=required");
+  }
+
+  function pickResume(event) {
+    const file = event.target.files?.[0] || null;
+    setMessage(null);
+    if (!file) {
+      setResume(null);
+      return;
+    }
+    const extension = file.name.slice(file.name.lastIndexOf(".")).toLowerCase();
+    if (!RESUME_EXTENSIONS.includes(extension)) {
+      setMessage({ type: "error", text: "Resume must be a PDF, DOC, DOCX or TXT file." });
+      event.target.value = "";
+      return;
+    }
+    if (file.size > MAX_RESUME_BYTES) {
+      setMessage({ type: "error", text: "Resume files must be 5 MB or smaller." });
+      event.target.value = "";
+      return;
+    }
+    setResume(file);
+  }
+
+  async function apply(event) {
+    event.preventDefault();
+    if (busy) return;
+
+    if (job.externalSource === "hire" && !resume) {
+      setMessage({ type: "error", text: "Please attach your resume so the company can review it." });
+      return;
+    }
+
+    const form = new FormData();
+    form.append("jobId", job.id);
+    if (coverLetter.trim()) form.append("coverLetter", coverLetter.trim());
+    form.append("communicationConsent", consent ? "true" : "false");
+    if (resume) form.append("resume", resume, resume.name);
+
+    setBusy(true);
+    setMessage(null);
+    try {
+      const data = await api("/applications", { method: "POST", body: form });
+      setApplication(data.application);
+      setMessage({ type: "success", text: "Application sent! You can follow it on your Applications page." });
+    } catch (error) {
+      if (error.status === 401) return goToLogin();
+      setMessage({ type: "error", text: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const salary = job ? formatSalary(job) : null;
+
+  return (
+    <>
+      <header className="site-header">
+        <div className="container navbar">
+          <a href="/" aria-label="VentrixCarros Home">
+            <img src="/logo.jpeg" alt="VentrixCarros Logo" className="logo-image" />
+          </a>
+          <nav className="header-actions">
+            <BackToDashboard className="header-link" homeLabel="Home" />
+            <a href="/jobs" className="dashboard-button">
+              All jobs
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      <main className="job-details-page">
+        <div className="container">
+          <a href="/jobs" className="jd-back">
+            ← Back to jobs
+          </a>
+
+          {loadError && (
+            <div className="jd-card jd-empty">
+              <h1>Job not found</h1>
+              <p>{loadError}</p>
+              <a href="/jobs" className="jd-button">
+                Browse jobs
+              </a>
+            </div>
+          )}
+
+          {!loadError && !job && <div className="jd-card jd-loading">Loading job…</div>}
+
+          {job && (
+            <div className="jd-layout">
+              <article className="jd-card jd-main">
+                <div className="jd-heading">
+                  <div className="jd-logo">{(job.company?.name || "C").charAt(0).toUpperCase()}</div>
+                  <div>
+                    <h1>{job.title}</h1>
+                    <p className="jd-company">{job.company?.name || "Company"}</p>
+                  </div>
+                </div>
+
+                <div className="jd-tags">
+                  {job.location && <span>⌖ {job.location}</span>}
+                  <span>◷ {JOB_TYPES[job.jobType] || job.jobType}</span>
+                  {job.workMode && <span>{job.workMode}</span>}
+                  {salary && <span>₹ {salary}</span>}
+                  {job.createdAt && <span>Posted {formatDate(job.createdAt)}</span>}
+                </div>
+
+                <h2>About the role</h2>
+                <p className="jd-text">{job.description}</p>
+
+                {job.requirements && (
+                  <>
+                    <h2>Requirements</h2>
+                    <p className="jd-text">{job.requirements}</p>
+                  </>
+                )}
+              </article>
+
+              <aside className="jd-card jd-apply">
+                {application ? (
+                  <>
+                    <h2>You applied</h2>
+                    <p className="jd-status">
+                      Status: <strong>{STATUS_LABELS[application.status] || application.status}</strong>
+                    </p>
+                    {message?.type === "success" && (
+                      <div className="message show success">{message.text}</div>
+                    )}
+                    <a href="/applications" className="jd-button">
+                      View my applications
+                    </a>
+                  </>
+                ) : !token ? (
+                  <>
+                    <h2>Interested?</h2>
+                    <p>Log in or create a free account to apply for this job.</p>
+                    <button type="button" className="jd-button" onClick={goToLogin}>
+                      Log in to apply
+                    </button>
+                  </>
+                ) : role !== "JOB_SEEKER" ? (
+                  <>
+                    <h2>Applications</h2>
+                    <p>Only job seeker accounts can apply for jobs.</p>
+                  </>
+                ) : (
+                  <form onSubmit={apply} noValidate>
+                    <h2>Apply for this job</h2>
+
+                    <label className="jd-label" htmlFor="resumeInput">
+                      Resume {job.externalSource === "hire" ? "" : "(optional)"}
+                    </label>
+                    <input
+                      id="resumeInput"
+                      type="file"
+                      accept=".pdf,.doc,.docx,.txt"
+                      onChange={pickResume}
+                      className="jd-file"
+                    />
+                    <small className="jd-hint">PDF, DOC, DOCX or TXT, up to 5 MB.</small>
+
+                    <label className="jd-label" htmlFor="coverLetterInput">
+                      Cover letter (optional)
+                    </label>
+                    <textarea
+                      id="coverLetterInput"
+                      rows={5}
+                      maxLength={5000}
+                      value={coverLetter}
+                      onChange={(event) => setCoverLetter(event.target.value)}
+                      placeholder="Why are you a good fit for this role?"
+                    />
+
+                    <label className="jd-check">
+                      <input
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(event) => setConsent(event.target.checked)}
+                      />
+                      Let the company email me about this application
+                    </label>
+
+                    {message && <div className={`message show ${message.type}`}>{message.text}</div>}
+
+                    <button type="submit" className="jd-button" disabled={busy}>
+                      {busy ? "Sending…" : "Submit application"}
+                    </button>
+                  </form>
+                )}
+              </aside>
+            </div>
+          )}
+        </div>
+      </main>
+    </>
+  );
+}

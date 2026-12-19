@@ -29,6 +29,7 @@ const {
   processDailyDigests,
 } = require("./services/jobDigestScheduler");
 const crypto = require("crypto");
+const { startHireSync } = require("./services/hireIntegration");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -204,6 +205,9 @@ async function startServer() {
 
     // Start automatic Daily Job Email Digest scheduler
     digestScheduler = startJobDigestScheduler();
+
+    // Copy jobs from Ventrix Hire and keep application statuses in step.
+    startHireSync(prisma);
 
    const server = app.listen(PORT, "0.0.0.0", () => {
       console.log(

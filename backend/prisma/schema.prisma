@@ -56,6 +56,7 @@ model User {
   careerRoadmaps   CareerRoadmap[]
   coverLetters     CoverLetter[]
   salaryInsights   SalaryInsight[]
+
   @@index([role])
   @@index([createdAt])
 }
@@ -107,11 +108,16 @@ model Job {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
+  // Set for jobs that come from another system, e.g. "hire" for Ventrix Hire.
+  externalSource String? @db.VarChar(20)
+  externalId     String? @db.VarChar(64)
+
   company          User                @relation("CompanyJobs", fields: [companyId], references: [id], onDelete: Restrict)
   savedBy          SavedJob[]
   applications     Application[]
   digestDeliveries JobDigestDelivery[]
 
+  @@unique([externalSource, externalId])
   @@index([companyId])
   @@index([isActive, createdAt])
   @@index([location])
@@ -141,12 +147,16 @@ model Application {
   appliedAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
+  // The matching application ID in Ventrix Hire, when the job came from Hire.
+  externalId String? @db.VarChar(64)
+
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@unique([userId, jobId])
   @@index([userId, status])
   @@index([jobId, status])
+  @@index([externalId])
 }
 
 model Notification {
@@ -280,11 +290,11 @@ model CareerRoadmap {
 }
 
 model SalaryInsight {
-  id        String   @id @default(cuid())
-  userId    String
+  id     String @id @default(cuid())
+  userId String
 
-  input     Json
-  report    Json
+  input  Json
+  report Json
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

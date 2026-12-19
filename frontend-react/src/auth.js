@@ -15,6 +15,7 @@ const JOB_SEEKER_PAGES = [
   "/cover-letter",
   "/roadmap",
   "/salary",
+  "/job-details",
 ];
 
 export function getToken() {

@@ -1,5 +1,6 @@
 const express = require("express");
 const { authenticateToken, authorizeRoles } = require("../middleware/authMiddleware");
+const hireIntegration = require("../services/hireIntegration");
 
 const router = express.Router();
 
@@ -51,6 +52,9 @@ function publicJobInclude() {
 router.get("/", async (req, res, next) => {
   try {
     const prisma = req.app.locals.prisma;
+
+    // Pick up jobs recently posted in Ventrix Hire (runs in the background).
+    hireIntegration.refreshJobsIfStale(prisma);
 
     const page = getPagination(req.query.page, 1);
     const limit = Math.min(getPagination(req.query.limit, 10), 50);
