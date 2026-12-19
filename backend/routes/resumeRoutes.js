@@ -585,6 +585,27 @@ RULES:
         });
       }
 
+      // Keep the score so the dashboard can show the latest real result.
+      // A failure here must not lose the analysis the student just received.
+      try {
+        await getPrisma(req).resumeAnalysis.create({
+          data: {
+            userId: req.auth.userId,
+            targetRole,
+            matchScore: Math.round(score),
+            scoreLabel:
+              typeof analysis.scoreLabel === "string"
+                ? analysis.scoreLabel.slice(0, 120)
+                : null,
+            fileName: req.file?.originalname
+              ? req.file.originalname.slice(0, 191)
+              : null
+          }
+        });
+      } catch (saveError) {
+        console.error("Save resume analysis failed:", saveError.message);
+      }
+
       return res.json({
         success: true,
         message: "Resume analysis completed.",
@@ -794,6 +815,32 @@ ${resumeJsonInstructions()}
 // 4. GET ALL SAVED RESUMES
 // GET /api/v1/resumes/me
 // ======================================================
+
+// GET /api/v1/resumes/analysis/latest
+// The student's two most recent resume scores (for the dashboard).
+router.get("/analysis/latest", async (req, res) => {
+  try {
+    const analyses =
+      await getPrisma(req).resumeAnalysis.findMany({
+        where: { userId: req.auth.userId },
+        orderBy: { createdAt: "desc" },
+        take: 2
+      });
+
+    return res.json({
+      success: true,
+      latest: analyses[0] || null,
+      previous: analyses[1] || null
+    });
+  } catch (error) {
+    console.error("Fetch resume analysis failed:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to retrieve your resume score."
+    });
+  }
+});
 
 router.get("/me", async (req, res) => {
   try {

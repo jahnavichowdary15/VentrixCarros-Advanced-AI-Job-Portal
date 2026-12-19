@@ -1,3 +1,5 @@
+import { dashboardPath } from "../auth.js";
+
 // Header link shown where pages used to have "Home".
 // Logged in: a back arrow to the dashboard. Logged out: the usual Home link.
 function isLoggedIn() {
@@ -14,7 +16,7 @@ export default function BackToDashboard({ className = "back-link", homeLabel = "
   if (isLoggedIn()) {
     return (
       <a
-        href="/dashboard"
+        href={dashboardPath()}
         className={`${className} back-to-dashboard`}
         aria-label="Back to dashboard"
         title="Back to dashboard"

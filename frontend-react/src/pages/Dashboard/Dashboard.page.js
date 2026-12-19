@@ -59,7 +59,9 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
         result = {};
       }
 
-     if (response.status === 401 || response.status === 403) {
+     // 401 means the login expired. 403 only means "not allowed here", which
+     // must not log the person out.
+     if (response.status === 401) {
   clearAuthAndRedirect();
   throw new Error("Your session has expired. Please log in again.");
 }
@@ -199,7 +201,7 @@ if (!response.ok || result.success === false) {
       const section = document.createElement("section");
 
       section.id = "liveRecommendations";
-      section.className = "content-card";
+      section.className = "content-card dashboard-list-card";
       section.style.marginBottom = "28px";
 
       section.innerHTML = `
@@ -257,6 +259,8 @@ if (!response.ok || result.success === false) {
 
       const topJobs = recommendations.slice(0, 5);
 
+      updateJobMatcherCard(recommendations, skills.length);
+
      if (!topJobs.length) {
   document.getElementById("liveRecommendations")?.remove();
   return;
@@ -282,7 +286,7 @@ if (!response.ok || result.success === false) {
         details.textContent = [
           job.company?.name || "Company",
           job.location || "Location not specified",
-          job.jobType || ""
+          formatLabel(job.jobType)
         ].filter(Boolean).join(" · ");
 
         const match = document.createElement("small");
@@ -296,7 +300,7 @@ if (!response.ok || result.success === false) {
 
         const link = document.createElement("a");
         link.className = "view-link";
-        link.href = "/jobs?jobId=" + encodeURIComponent(job.id);
+        link.href = "/job-details?id=" + encodeURIComponent(job.id);
         link.textContent = "View job";
 
         row.append(icon, info, link);
@@ -373,7 +377,7 @@ if (!response.ok || result.success === false) {
           empty.className = "muted-text";
           empty.textContent = "You haven't saved any cover letters yet. Generate one to see it here.";
           list.appendChild(empty);
-          return;
+          return letters;
         }
         letters.slice(0, 5).forEach((letter) => {
           const row = document.createElement("div");
@@ -397,10 +401,281 @@ if (!response.ok || result.success === false) {
           row.append(icon, info, open);
           list.appendChild(row);
         });
+        return letters;
       } catch (error) {
         console.error("Saved cover letters could not be loaded:", error);
         list.textContent = "Unable to load saved cover letters. Please refresh the page.";
+        return [];
       }
+    }
+
+    // ---------- Real data for the AI career center ----------
+
+    function formatLabel(value) {
+      return String(value || "")
+        .toLowerCase()
+        .replace(/_/g, " ")
+        .replace(/^\w/, (char) => char.toUpperCase());
+    }
+
+    function setText(id, value) {
+      const element = document.getElementById(id);
+      if (element) element.textContent = value;
+    }
+
+    function setWidth(id, percent) {
+      const element = document.getElementById(id);
+      if (element) {
+        element.style.width = Math.max(0, Math.min(100, percent)) + "%";
+      }
+    }
+
+    // A missing optional section must not break the whole dashboard.
+    async function optionalRequest(endpoint) {
+      try {
+        return await apiRequest(endpoint);
+      } catch (error) {
+        console.warn("Dashboard section unavailable:", endpoint, error.message);
+        return null;
+      }
+    }
+
+    function updateResumeScore(result) {
+      const latest = result?.latest;
+
+      if (!latest) {
+        setText("resumeScoreStat", "–");
+        setText("resumeScoreChange", "Not analyzed yet");
+        setText("resumeScoreValue", "Not analyzed");
+        setWidth("resumeScoreBar", 0);
+        return;
+      }
+
+      const score = Number(latest.matchScore) || 0;
+      setText("resumeScoreStat", score + "%");
+      setText("resumeScoreValue", score + "/100");
+      setWidth("resumeScoreBar", score);
+
+      const previous = result.previous;
+      let change = "For " + latest.targetRole;
+
+      if (previous) {
+        const diff = score - (Number(previous.matchScore) || 0);
+        if (diff > 0) change = "+" + diff + " since last analysis";
+        else if (diff < 0) change = diff + " since last analysis";
+        else change = "Same as last analysis";
+      }
+
+      setText("resumeScoreChange", change);
+    }
+
+    function updateJobMatcherCard(recommendations, skillCount) {
+      if (!skillCount) {
+        setText("matchScore", "–");
+        setText("matchRole", "Add your skills");
+        setText("matchCount", "Skills in your profile power matching");
+        return;
+      }
+
+      const best = recommendations[0];
+
+      if (!best || best.score === 0) {
+        setText("matchScore", "0%");
+        setText("matchRole", "No matches yet");
+        setText("matchCount", "No open jobs match your skills");
+        return;
+      }
+
+      const strong = recommendations.filter((item) => item.score >= 50).length;
+      setText("matchScore", best.score + "%");
+      setText("matchRole", best.job.title || "Top match");
+      setText(
+        "matchCount",
+        strong === 1
+          ? "1 strong matching opportunity"
+          : strong + " strong matching opportunities"
+      );
+    }
+
+    function updateInterviewCard(interviews) {
+      const completed = interviews.filter(
+        (item) => item.status === "COMPLETED"
+      );
+
+      setText("interviewCount", String(completed.length));
+      setText(
+        "interviewCountChange",
+        interviews.length > completed.length
+          ? interviews.length - completed.length + " in progress"
+          : "Practice sessions completed"
+      );
+
+      const latest = interviews[0];
+
+      if (!latest) return;
+
+      if (latest.status === "COMPLETED" && latest.overallScore != null) {
+        setText("interviewPreviewTitle", "Last score " + latest.overallScore + "/100");
+        setWidth("interviewPreviewBar", latest.overallScore);
+      } else {
+        setText("interviewPreviewTitle", "Interview in progress");
+        setWidth("interviewPreviewBar", 0);
+      }
+
+      setText("interviewPreviewRole", (latest.role || "Practice") + " interview");
+    }
+
+    function updateRoadmapCard(roadmaps) {
+      const preview = document.getElementById("roadmapPreview");
+      const latest = Array.isArray(roadmaps) ? roadmaps[0] : null;
+      const milestones = latest?.roadmap?.milestones;
+
+      if (!preview || !Array.isArray(milestones) || !milestones.length) return;
+
+      const done = new Set(latest.progress?.completedMilestones || []);
+      let activeIndex = milestones.findIndex((_, index) => !done.has(index));
+      if (activeIndex === -1) activeIndex = milestones.length - 1;
+
+      // Show the next step in context: one before it and one after it.
+      const start = Math.max(0, Math.min(activeIndex - 1, milestones.length - 3));
+      preview.innerHTML = "";
+
+      milestones.slice(start, start + 3).forEach((milestone, offset) => {
+        const index = start + offset;
+
+        if (offset > 0) {
+          const line = document.createElement("div");
+          line.className = "roadmap-line";
+          preview.appendChild(line);
+        }
+
+        const step = document.createElement("div");
+        step.className =
+          "roadmap-step" +
+          (done.has(index) ? " completed" : index === activeIndex ? " active" : "");
+
+        const marker = document.createElement("span");
+        marker.textContent = done.has(index) ? "✓" : String(index + 1);
+
+        const title = document.createElement("strong");
+        title.textContent = milestone.title || "Milestone " + (index + 1);
+
+        step.append(marker, title);
+        preview.appendChild(step);
+      });
+    }
+
+    function updateSalaryCard(insights) {
+      const latest = Array.isArray(insights) ? insights[0] : null;
+      const range = latest?.report?.salaryRange;
+
+      if (!latest || !range) return;
+
+      setText("salaryRole", latest.input?.jobRole || "Your target role");
+      setText("salaryRange", "₹" + range.minimum + "–" + range.maximum + " LPA");
+    }
+
+    function renderRecentActivity({ applications, savedJobs, letters, interviews, resumeAnalysis }) {
+      const list = document.getElementById("recentActivityList");
+      if (!list) return;
+
+      const items = [];
+
+      applications.forEach((application) => {
+        items.push({
+          icon: "▤",
+          at: application.createdAt || application.appliedAt,
+          title: "Applied for " + (application.job?.title || "a job"),
+          detail:
+            (application.job?.company?.name || "Company") +
+            " · " + formatLabel(application.status || "SUBMITTED")
+        });
+      });
+
+      savedJobs.forEach((job) => {
+        items.push({
+          icon: "♡",
+          at: job.savedAt,
+          title: "Job saved",
+          detail: (job.title || "Job") + " at " + (job.company?.name || "Company")
+        });
+      });
+
+      if (resumeAnalysis) {
+        items.push({
+          icon: "✦",
+          at: resumeAnalysis.createdAt,
+          title: "Resume analyzed",
+          detail:
+            "Scored " + resumeAnalysis.matchScore + "/100 for " +
+            resumeAnalysis.targetRole
+        });
+      }
+
+      interviews.forEach((interview) => {
+        items.push({
+          icon: "◉",
+          at: interview.completedAt || interview.createdAt,
+          title:
+            interview.status === "COMPLETED"
+              ? "Mock interview completed"
+              : "Mock interview started",
+          detail:
+            (interview.role || "Practice") +
+            (interview.overallScore != null
+              ? " · Score " + interview.overallScore + "/100"
+              : "")
+        });
+      });
+
+      letters.forEach((letter) => {
+        items.push({
+          icon: "✉",
+          at: letter.updatedAt || letter.createdAt,
+          title: "Cover letter saved",
+          detail: (letter.jobTitle || "Cover letter") +
+            (letter.companyName ? " at " + letter.companyName : "")
+        });
+      });
+
+      const recent = items
+        .filter((item) => item.at)
+        .sort((a, b) => new Date(b.at) - new Date(a.at))
+        .slice(0, 4);
+
+      list.innerHTML = "";
+
+      if (!recent.length) {
+        const empty = document.createElement("p");
+        empty.className = "muted-text dashboard-empty-state";
+        empty.textContent =
+          "No activity yet. Save or apply for a job to get started.";
+        list.appendChild(empty);
+        return;
+      }
+
+      recent.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "activity-row";
+
+        const icon = document.createElement("span");
+        icon.className = "activity-icon";
+        icon.textContent = item.icon;
+
+        const info = document.createElement("div");
+        info.className = "activity-info";
+
+        const title = document.createElement("strong");
+        title.textContent = item.title;
+
+        const detail = document.createElement("small");
+        detail.textContent =
+          item.detail + " · " + new Date(item.at).toLocaleDateString();
+
+        info.append(title, detail);
+        row.append(icon, info);
+        list.appendChild(row);
+      });
     }
 
     // Load dashboard information from the backend
@@ -463,7 +738,33 @@ if (!response.ok || result.success === false) {
         : [];
 
         renderApplicationsPreview(applications);
-        await renderSavedCoverLetters();
+
+        const [letters, resumeResult, interviewResult, roadmapResult, salaryResult] =
+          await Promise.all([
+            renderSavedCoverLetters(),
+            optionalRequest("/resumes/analysis/latest"),
+            optionalRequest("/mock-interviews/history"),
+            optionalRequest("/career-roadmaps/history"),
+            optionalRequest("/salary-insights/history")
+          ]);
+
+        if (!document.getElementById("savedJobsCount")) return;
+
+        const interviews = Array.isArray(interviewResult?.interviews)
+          ? interviewResult.interviews
+          : [];
+
+        updateResumeScore(resumeResult);
+        updateInterviewCard(interviews);
+        updateRoadmapCard(roadmapResult?.roadmaps);
+        updateSalaryCard(salaryResult?.salaryInsights);
+        renderRecentActivity({
+          applications,
+          savedJobs,
+          letters: letters || [],
+          interviews,
+          resumeAnalysis: resumeResult?.latest || null
+        });
         
         // The person may have left the page while the data was loading.
         if (!document.getElementById("savedJobsCount")) return;
@@ -502,7 +803,9 @@ if (!response.ok || result.success === false) {
         );
 
         if (savedSection) {
-          const oldRows = savedSection.querySelectorAll(".activity-row");
+          const oldRows = savedSection.querySelectorAll(
+            ".activity-row, .dashboard-empty-state"
+          );
           oldRows.forEach((row) => row.remove());
 
           const header = savedSection.querySelector(".section-header");
@@ -535,7 +838,7 @@ if (!response.ok || result.success === false) {
             });
           } else {
             const empty = document.createElement("p");
-            empty.className = "muted-text";
+            empty.className = "muted-text dashboard-empty-state";
             empty.textContent = "You haven't saved any jobs yet.";
             header.insertAdjacentElement("afterend", empty);
           }

@@ -36,26 +36,26 @@ export default function App() {
       <LinkInterceptor />
       <Routes>
         <Route path="/about" element={<About />} />
-        <Route path="/applications" element={<RequireAuth><Applications /></RequireAuth>} />
+        <Route path="/applications" element={<RequireAuth seekerOnly><Applications /></RequireAuth>} />
         <Route path="/auth/callback" element={<AuthCallback />} />
         <Route path="/company-dashboard" element={<RequireAuth><CompanyDashboard /></RequireAuth>} />
         <Route path="/contact" element={<Contact />} />
-        <Route path="/cover-letter" element={<RequireAuth><CoverLetter /></RequireAuth>} />
-        <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+        <Route path="/cover-letter" element={<RequireAuth seekerOnly><CoverLetter /></RequireAuth>} />
+        <Route path="/dashboard" element={<RequireAuth seekerOnly><Dashboard /></RequireAuth>} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/help" element={<Help />} />
         <Route path="/" element={<Home />} />
-        <Route path="/interview" element={<RequireAuth><Interview /></RequireAuth>} />
+        <Route path="/interview" element={<RequireAuth seekerOnly><Interview /></RequireAuth>} />
         <Route path="/jobs" element={<Jobs />} />
         <Route path="/job-details" element={<JobDetails />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
+        <Route path="/notifications" element={<RequireAuth seekerOnly><Notifications /></RequireAuth>} />
         <Route path="/privacy" element={<Privacy />} />
-        <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
-        <Route path="/resume" element={<RequireAuth><Resume /></RequireAuth>} />
-        <Route path="/roadmap" element={<RequireAuth><Roadmap /></RequireAuth>} />
-        <Route path="/salary" element={<RequireAuth><Salary /></RequireAuth>} />
-        <Route path="/saved-jobs" element={<RequireAuth><SavedJobs /></RequireAuth>} />
+        <Route path="/profile" element={<RequireAuth seekerOnly><Profile /></RequireAuth>} />
+        <Route path="/resume" element={<RequireAuth seekerOnly><Resume /></RequireAuth>} />
+        <Route path="/roadmap" element={<RequireAuth seekerOnly><Roadmap /></RequireAuth>} />
+        <Route path="/salary" element={<RequireAuth seekerOnly><Salary /></RequireAuth>} />
+        <Route path="/saved-jobs" element={<RequireAuth seekerOnly><SavedJobs /></RequireAuth>} />
         <Route path="/select-role" element={<RequireAuth><SelectRole /></RequireAuth>} />
         <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
         <Route path="/signup" element={<Signup />} />

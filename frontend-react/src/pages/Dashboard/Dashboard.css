@@ -1411,6 +1411,7 @@ img {
 ========================================= */
 
 .saved-cover-letters-card .view-link,
+.content-grid .content-card .view-link,
 .dashboard-list-card .view-link {
   display: inline-flex;
   align-items: center;
@@ -1429,6 +1430,7 @@ img {
 }
 
 .saved-cover-letters-card .view-link:hover,
+.content-grid .content-card .view-link:hover,
 .dashboard-list-card .view-link:hover {
   background: var(--primary);
   border-color: var(--primary);

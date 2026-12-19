@@ -1,6 +1,7 @@
 // Page behaviour ported from frontend/jobs.html.
 // It runs once after the page mounts. listen() and timers are cleaned up on unmount.
 import { API_ORIGIN } from "../../config.js";
+import { getUserRole } from "../../auth.js";
 
 export default function setupPage({ navigate, listen, unlisten, timers }) {
 
@@ -84,8 +85,11 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
       return data;
     }
 
+    // Only job seekers can save jobs; company accounts get "permission denied".
+    const canSaveJobs = Boolean(token) && getUserRole() !== "COMPANY";
+
     async function loadSavedJobs() {
-      if (!token) {
+      if (!canSaveJobs) {
         savedJobIds = new Set();
         return;
       }
@@ -152,9 +156,9 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
               <h3>${escapeHTML(job.title || "Untitled position")}</h3>
               <p>${escapeHTML(company)}</p>
             </div>
-            <button type="button" class="bookmark-button ${isSaved ? "saved" : ""}"
+            ${token && !canSaveJobs ? "" : `<button type="button" class="bookmark-button ${isSaved ? "saved" : ""}"
               data-action="save" data-id="${escapeHTML(id)}"
-              aria-label="${isSaved ? "Remove saved job" : "Save job"}">${isSaved ? "♥" : "♡"}</button>
+              aria-label="${isSaved ? "Remove saved job" : "Save job"}">${isSaved ? "♥" : "♡"}</button>`}
           </div>
           <div class="job-details">
             <span>⌖ ${escapeHTML(location)}</span>

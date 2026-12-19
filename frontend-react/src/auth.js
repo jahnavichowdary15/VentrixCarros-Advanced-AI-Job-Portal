@@ -25,6 +25,23 @@ export function getToken() {
   );
 }
 
+// Role of the logged-in account ("JOB_SEEKER", "COMPANY", ...), or "" if unknown.
+export function getUserRole() {
+  try {
+    const raw =
+      localStorage.getItem("ventrixUser") ||
+      sessionStorage.getItem("ventrixUser");
+    return String(JSON.parse(raw || "{}")?.role || "").toUpperCase();
+  } catch {
+    return "";
+  }
+}
+
+// The dashboard that belongs to the logged-in account.
+export function dashboardPath() {
+  return getUserRole() === "COMPANY" ? "/company-dashboard" : "/dashboard";
+}
+
 function isSafePath(path) {
   return typeof path === "string" && path.startsWith("/") && !path.startsWith("//");
 }

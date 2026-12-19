@@ -1,3 +1,4 @@
+import { HIRE_APP_URL } from "../../config.js";
 import { usePage } from "../../hooks/usePage.js";
 import css from "./CompanyDashboard.css?inline";
 import setupPage from "./CompanyDashboard.page.js";
@@ -40,14 +41,18 @@ export default function CompanyDashboard() {
           </h1>
           <p id="companyUserEmail" className="company-email"></p>
           <div className="company-notice">
-            <h2>Employer dashboard</h2>
+            <h2>Post jobs and review applicants in Ventrix Hire</h2>
             <p>
-              Your company account is signed in and verified. Full employer job
-              posting and applicant management tools will appear here.
+              Jobs you post in Ventrix Hire appear on this job board, and every
+              application, with the candidate's resume, arrives in your Hire
+              account.
             </p>
           </div>
           <div className="company-links">
-            <a href="/jobs" className="company-btn">
+            <a href={HIRE_APP_URL} className="company-btn" target="_blank" rel="noopener noreferrer">
+              Open Ventrix Hire
+            </a>
+            <a href="/jobs" className="company-btn company-btn--secondary">
               Browse job board
             </a>
             <a href="/" className="company-btn company-btn--secondary">

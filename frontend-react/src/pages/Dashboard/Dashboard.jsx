@@ -252,18 +252,10 @@ export default function Dashboard() {
             <p>A complete profile improves AI job matching.</p>
 
             <div className="progress-bar">
-              <motion.span
-                initial={shouldReduceMotion ? false : { width: 0 }}
-                animate={{ width: "70%" }}
-                transition={{
-                  duration: shouldReduceMotion ? 0 : 1,
-                  delay: shouldReduceMotion ? 0 : 0.5,
-                  ease: "easeOut",
-                }}
-              />
+              <span style={{ width: "0%" }} />
             </div>
 
-            <span className="progress-text">70%</span>
+            <span className="progress-text">0%</span>
           </motion.div>
         </motion.aside>
 
@@ -334,14 +326,18 @@ export default function Dashboard() {
                 {
                   label: "AI resume score",
                   icon: "✦",
-                  value: "72%",
-                  change: "+8% this month",
+                  value: "–",
+                  id: "resumeScoreStat",
+                  changeId: "resumeScoreChange",
+                  change: "Not analyzed yet",
                 },
                 {
-                  label: "Profile views",
+                  label: "Mock interviews",
                   icon: "◉",
-                  value: "28",
-                  change: "+12% this month",
+                  value: "0",
+                  id: "interviewCount",
+                  changeId: "interviewCountChange",
+                  change: "Practice sessions",
                 },
               ].map((stat) => (
                 <motion.article
@@ -366,7 +362,9 @@ export default function Dashboard() {
                     {stat.value}
                   </strong>
 
-                  <span className="stat-change">{stat.change}</span>
+                  <span className="stat-change" id={stat.changeId}>
+                    {stat.change}
+                  </span>
                 </motion.article>
               ))}
             </motion.section>
@@ -427,16 +425,11 @@ export default function Dashboard() {
                   <div className="tool-progress">
                     <div className="tool-progress-header">
                       <span>Current resume score</span>
-                      <strong>72/100</strong>
+                      <strong id="resumeScoreValue">Not analyzed</strong>
                     </div>
 
                     <div className="tool-progress-bar">
-                      <motion.span
-                        initial={shouldReduceMotion ? false : { width: 0 }}
-                        whileInView={{ width: "72%" }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 1 }}
-                      />
+                      <span id="resumeScoreBar" style={{ width: "0%" }} />
                     </div>
                   </div>
 
@@ -465,13 +458,13 @@ export default function Dashboard() {
 
                   <div className="match-preview">
                     <div className="match-circle">
-                      <strong>92%</strong>
+                      <strong id="matchScore">–</strong>
                       <small>match</small>
                     </div>
 
                     <div className="match-info">
-                      <strong>Frontend Developer</strong>
-                      <span>8 matching opportunities</span>
+                      <strong id="matchRole">Your best match</strong>
+                      <span id="matchCount">Loading matches...</span>
                     </div>
                   </div>
 
@@ -499,14 +492,16 @@ export default function Dashboard() {
                   </p>
 
                   <div className="interview-preview">
-                    <span className="question-number">Question 4 of 10</span>
+                    <span className="question-number" id="interviewPreviewTitle">
+                      No interviews yet
+                    </span>
 
                     <div className="question-progress">
-                      <span style={{ width: "40%" }}></span>
+                      <span id="interviewPreviewBar" style={{ width: "0%" }}></span>
                     </div>
 
-                    <span className="interview-role">
-                      Frontend Developer interview
+                    <span className="interview-role" id="interviewPreviewRole">
+                      Start your first practice session
                     </span>
                   </div>
 
@@ -563,24 +558,24 @@ export default function Dashboard() {
                     your target career.
                   </p>
 
-                  <div className="roadmap-preview">
-                    <div className="roadmap-step completed">
-                      <span>✓</span>
-                      <strong>HTML &amp; CSS</strong>
+                  <div className="roadmap-preview" id="roadmapPreview">
+                    <div className="roadmap-step active">
+                      <span>1</span>
+                      <strong>Choose your target role</strong>
                     </div>
 
                     <div className="roadmap-line"></div>
 
-                    <div className="roadmap-step active">
+                    <div className="roadmap-step">
                       <span>2</span>
-                      <strong>Advanced JavaScript</strong>
+                      <strong>Get your personal plan</strong>
                     </div>
 
                     <div className="roadmap-line"></div>
 
                     <div className="roadmap-step">
                       <span>3</span>
-                      <strong>React projects</strong>
+                      <strong>Track your progress</strong>
                     </div>
                   </div>
 
@@ -609,8 +604,8 @@ export default function Dashboard() {
 
                   <div className="salary-preview">
                     <div>
-                      <span>Frontend Developer</span>
-                      <strong>₹6–12 LPA</strong>
+                      <span id="salaryRole">Your target role</span>
+                      <strong id="salaryRange">Get an estimate</strong>
                     </div>
 
                     <div className="salary-bars">
@@ -663,22 +658,17 @@ export default function Dashboard() {
 
                   <div>
                     <h3 id="profileName">Your Name</h3>
-                    <p id="profileRole">Frontend Developer</p>
+                    <p id="profileRole">Add your professional headline</p>
                   </div>
                 </div>
 
                 <div className="profile-progress">
-                  <motion.span
-                    initial={shouldReduceMotion ? false : { width: 0 }}
-                    whileInView={{ width: "70%" }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 1 }}
-                  />
+                  <span style={{ width: "0%" }} />
                 </div>
 
                 <div className="profile-progress-row">
                   <span>Profile completion</span>
-                  <strong>70%</strong>
+                  <strong>0%</strong>
                 </div>
               </motion.section>
 
@@ -699,31 +689,10 @@ export default function Dashboard() {
                   </a>
                 </div>
 
-                <div className="activity-row">
-                  <span className="activity-icon">⌕</span>
-
-                  <div className="activity-info">
-                    <strong>8 new job matches</strong>
-                    <small>Frontend roles matched to your profile</small>
-                  </div>
-                </div>
-
-                <div className="activity-row">
-                  <span className="activity-icon">▤</span>
-
-                  <div className="activity-info">
-                    <strong>Resume score improved</strong>
-                    <small>Your score increased to 72/100</small>
-                  </div>
-                </div>
-
-                <div className="activity-row">
-                  <span className="activity-icon">♡</span>
-
-                  <div className="activity-info">
-                    <strong>Job saved</strong>
-                    <small>Frontend Developer at TechNova Solutions</small>
-                  </div>
+                <div id="recentActivityList">
+                  <p className="muted-text dashboard-empty-state">
+                    Loading your recent activity...
+                  </p>
                 </div>
               </motion.section>
             </motion.div>
@@ -797,32 +766,7 @@ export default function Dashboard() {
                 </div>
 
                 <div className="activity-list">
-                  <div className="activity-row">
-                    <span className="activity-icon">T</span>
-
-                    <div className="activity-info">
-                      <strong>Frontend Developer</strong>
-                      <small>TechNova Solutions · Remote</small>
-                    </div>
-                  </div>
-
-                  <div className="activity-row">
-                    <span className="activity-icon">C</span>
-
-                    <div className="activity-info">
-                      <strong>Product Designer</strong>
-                      <small>Creative Labs · Bengaluru</small>
-                    </div>
-                  </div>
-
-                  <div className="activity-row">
-                    <span className="activity-icon">G</span>
-
-                    <div className="activity-info">
-                      <strong>Data Analyst</strong>
-                      <small>GrowthBase · Hyderabad</small>
-                    </div>
-                  </div>
+                  <p className="muted-text dashboard-empty-state">Loading...</p>
                 </div>
               </motion.section>
 
@@ -848,32 +792,7 @@ export default function Dashboard() {
                 </div>
 
                 <div className="activity-list">
-                  <div className="activity-row">
-                    <span className="activity-icon">▤</span>
-
-                    <div className="activity-info">
-                      <strong>React Developer</strong>
-                      <small>CloudWorks · Under review</small>
-                    </div>
-                  </div>
-
-                  <div className="activity-row">
-                    <span className="activity-icon">✓</span>
-
-                    <div className="activity-info">
-                      <strong>UI/UX Design Intern</strong>
-                      <small>Creative Labs · Shortlisted</small>
-                    </div>
-                  </div>
-
-                  <div className="activity-row">
-                    <span className="activity-icon">◷</span>
-
-                    <div className="activity-info">
-                      <strong>Marketing Associate</strong>
-                      <small>GrowthBase · Submitted</small>
-                    </div>
-                  </div>
+                  <p className="muted-text dashboard-empty-state">Loading...</p>
                 </div>
               </motion.section>
             </motion.div>

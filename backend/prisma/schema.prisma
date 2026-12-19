@@ -52,6 +52,7 @@ model User {
   digestPreference JobDigestPreference?
   digestDeliveries JobDigestDelivery[]
   resumes          Resume[]
+  resumeAnalyses   ResumeAnalysis[]
   mockInterviews   MockInterview[]
   careerRoadmaps   CareerRoadmap[]
   coverLetters     CoverLetter[]
@@ -239,6 +240,20 @@ model Resume {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, updatedAt])
+}
+
+model ResumeAnalysis {
+  id         String   @id @default(cuid())
+  userId     String
+  targetRole String
+  matchScore Int
+  scoreLabel String?
+  fileName   String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model MockInterview {
