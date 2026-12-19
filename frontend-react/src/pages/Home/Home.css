@@ -633,7 +633,7 @@ button {
 }
 
 .btn {
-  border:none;
+  border: none;
   padding: 8px 15px;
   border-radius: 25px;
   font-size: 0.95rem;
@@ -649,7 +649,7 @@ button {
 
 .hero-actions .btn-outline {
   color: #fff;
-  background:#0c71f5;
+  background: #0c71f5;
 }
 
 .hero-actions .btn-outline:hover {
@@ -3160,6 +3160,7 @@ button {
     transition: none !important;
   }
 }
+
 /* ---------- Smooth motion additions ---------- */
 
 .scroll-progress {
@@ -3193,11 +3194,11 @@ button {
 }
 
 @media (min-width: 761px) {
-  .main-navigation > a {
+  .main-navigation>a {
     position: relative;
   }
 
-  .main-navigation > a::after {
+  .main-navigation>a::after {
     content: "";
     position: absolute;
     left: 0;
@@ -3211,7 +3212,7 @@ button {
     transition: transform 0.3s ease;
   }
 
-  .main-navigation > a:hover::after {
+  .main-navigation>a:hover::after {
     transform: scaleX(1);
   }
 }
@@ -3221,7 +3222,158 @@ button {
     display: none;
   }
 
-  .main-navigation > a::after {
+  .main-navigation>a::after {
+    transition: none;
+  }
+}
+
+
+/* ---------- Features ---------- */
+
+/* ================================
+   FEATURES SECTION (images only)
+================================ */
+
+.features {
+  --f-navy: var(--deep-navy, #0b1240);
+  --f-muted: var(--muted, #5b6480);
+
+  padding: 50px 0px;
+}
+
+.features .container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* ================================
+   HEADING
+================================ */
+
+.features-head {
+  max-width: 680px;
+  margin: 0 auto clamp(36px, 5vw, 60px);
+  text-align: center;
+}
+
+.features-head h2 {
+  margin: 0 0 16px;
+  font-family: "Sora", sans-serif;
+  font-size: clamp(30px, 4.6vw, 54px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+  color: var(--f-navy);
+  text-wrap: balance;
+}
+
+.features-head p {
+  max-width: 56ch;
+  margin: 0 auto;
+  font-size: clamp(15px, 1.5vw, 18px);
+  line-height: 1.75;
+  color: var(--f-muted);
+  text-wrap: pretty;
+}
+
+/* ================================
+   IMAGE GRID
+   Flex-wrap keeps every image at its natural width for a
+   fixed height, and centers any leftover row.
+================================ */
+
+.feature-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+/* The image itself is the card */
+.feature-image {
+  display: block;
+  width: 100%;
+  /* mobile: fill the screen width */
+  height: 350px;
+  max-width: 100%;
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px rgba(11, 18, 64, 0.05),
+    0 14px 34px -14px rgba(11, 18, 64, 0.22);
+  transition: box-shadow 0.3s ease;
+}
+
+.feature-image:hover {
+  box-shadow:
+    0 2px 4px rgba(11, 18, 64, 0.05),
+    0 28px 50px -18px rgba(59, 91, 255, 0.35);
+}
+
+/* ================================
+   TABLET
+================================ */
+
+@media (min-width: 640px) {
+  .features .container {
+    padding: 0 24px;
+  }
+
+  .feature-grid {
+    gap: 22px;
+  }
+
+  .feature-image {
+    width: auto;
+    height: 320px;
+  }
+}
+
+/* ================================
+   DESKTOP
+================================ */
+
+@media (min-width: 1024px) {
+  .features .container {
+    padding: 0 32px;
+  }
+
+  .feature-grid {
+    gap: 26px;
+  }
+
+  .feature-image {
+    height: 350px;
+    border-radius: 22px;
+  }
+}
+
+/* ================================
+   SMALL MOBILE
+================================ */
+
+@media (max-width: 480px) {
+  .features .container {
+    padding: 0 14px;
+  }
+
+  .feature-grid {
+    gap: 16px;
+  }
+
+  .feature-image {
+    border-radius: 14px;
+  }
+}
+
+/* ================================
+   ACCESSIBILITY
+================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .feature-image {
     transition: none;
   }
 }

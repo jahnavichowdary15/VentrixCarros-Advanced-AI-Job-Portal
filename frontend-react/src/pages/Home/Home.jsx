@@ -32,6 +32,11 @@ export default function Home() {
     setMenuOpen(false);
   };
 
+  const handleSkipLoader = () => {
+    document.body.classList.remove("loading");
+    setReady(true);
+  };
+
   // Wait until the loading screen disappears.
   useEffect(() => {
     const onReady = () => setReady(true);
@@ -275,6 +280,13 @@ export default function Home() {
       linkText: "Explore salary data",
     },
   ];
+  const features = [
+    { id: 1, image: "/j1.jpeg" },
+    { id: 2, image: "/j2.jpeg" },
+    { id: 3, image: "/j3.jpeg" },
+    { id: 4, image: "/j4.jpeg" },
+    { id: 5, image: "/j5.jpeg" },
+  ];
 
   return (
     <>
@@ -308,7 +320,12 @@ export default function Home() {
             <span></span>
           </div>
 
-          <button type="button" className="skip-loader" id="skipLoader">
+          <button
+            type="button"
+            className="skip-loader"
+            id="skipLoader"
+            onClick={handleSkipLoader}
+          >
             Skip
           </button>
         </div>
@@ -469,7 +486,21 @@ export default function Home() {
             </motion.div>
           </div>
         </section>
-
+        <section id="features" className="features">
+          <div className="container">
+            <div className="feature-grid">
+              {features.map((feature) => (
+                <motion.img
+                  key={feature.id}
+                  src={feature.image}
+                  alt={`VentrixCarros feature ${feature.id}`}
+                  className="feature-image"
+                  loading="lazy"
+                />
+              ))}
+            </div>
+          </div>
+        </section>
         {/* AI Tools Section */}
         <motion.section
           className="section ai-tools-section"
