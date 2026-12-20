@@ -864,12 +864,17 @@ router.get("/google/callback", async (req, res) => {
     });
 
     const handoffCookieValue = createSignedCookieValue(
-      { sub: user.id, purpose: "oauth_handoff" },
+      { sub: user.id, purpose: "oauth_handoff", jti: crypto.randomUUID() },
       "2m"
     );
 
     res.cookie(OAUTH_HANDOFF_COOKIE, handoffCookieValue, getHandoffCookieOptions());
-    return res.redirect(`${getFrontendUrl()}/auth/callback`);
+    // Also pass the code in the URL fragment: browsers that block third-party
+    // cookies (the frontend and API are on different sites) never send the cookie.
+    // The fragment is not sent to any server and the code works only once.
+    return res.redirect(
+      `${getFrontendUrl()}/auth/callback#code=${encodeURIComponent(handoffCookieValue)}`
+    );
   } catch (error) {
     console.error("Google OAuth callback failed:", error.message);
     return redirectWithOAuthError(
@@ -974,12 +979,17 @@ router.get("/linkedin/callback", async (req, res) => {
     });
 
     const handoffCookieValue = createSignedCookieValue(
-      { sub: user.id, purpose: "oauth_handoff" },
+      { sub: user.id, purpose: "oauth_handoff", jti: crypto.randomUUID() },
       "2m"
     );
 
     res.cookie(OAUTH_HANDOFF_COOKIE, handoffCookieValue, getHandoffCookieOptions());
-    return res.redirect(`${getFrontendUrl()}/auth/callback`);
+    // Also pass the code in the URL fragment: browsers that block third-party
+    // cookies (the frontend and API are on different sites) never send the cookie.
+    // The fragment is not sent to any server and the code works only once.
+    return res.redirect(
+      `${getFrontendUrl()}/auth/callback#code=${encodeURIComponent(handoffCookieValue)}`
+    );
   } catch (error) {
     console.error("LinkedIn OAuth callback failed:", error.message);
     return redirectWithOAuthError(
@@ -991,9 +1001,25 @@ router.get("/linkedin/callback", async (req, res) => {
   }
 });
 
+// Handoff codes already exchanged, so each one can be used only once.
+const usedHandoffCodes = new Map();
+
+function claimHandoffCode(payload) {
+  const now = Date.now();
+  for (const [id, expiresAt] of usedHandoffCodes) {
+    if (expiresAt <= now) usedHandoffCodes.delete(id);
+  }
+  if (typeof payload.jti !== "string" || usedHandoffCodes.has(payload.jti)) {
+    return false;
+  }
+  usedHandoffCodes.set(payload.jti, (payload.exp || 0) * 1000);
+  return true;
+}
+
 router.post("/oauth/session", async (req, res) => {
   const cookies = parseCookies(req.headers.cookie);
-  const handoffToken = cookies[OAUTH_HANDOFF_COOKIE];
+  const bodyCode = typeof req.body?.code === "string" ? req.body.code : "";
+  const handoffToken = cookies[OAUTH_HANDOFF_COOKIE] || bodyCode;
   clearCookie(res, OAUTH_HANDOFF_COOKIE, getHandoffCookieOptions());
 
   try {
@@ -1002,7 +1028,8 @@ router.post("/oauth/session", async (req, res) => {
       !payload ||
       payload.purpose !== "oauth_handoff" ||
       typeof payload.sub !== "string" ||
-      !payload.sub
+      !payload.sub ||
+      !claimHandoffCode(payload)
     ) {
       return res.status(401).json({
         success: false,

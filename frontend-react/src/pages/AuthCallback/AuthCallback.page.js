@@ -5,6 +5,13 @@ import { takeRedirect } from "../../auth.js";
 export default function setupPage({ navigate }) {
   const statusEl = document.getElementById("callbackStatus");
 
+  // The API also sends a one-time code in the URL fragment, for browsers
+  // that block its cookie. Read it, then remove it from the address bar.
+  const code = new URLSearchParams(window.location.hash.slice(1)).get("code") || "";
+  if (window.location.hash) {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+
   async function completeOAuth() {
     try {
       const response = await fetch(`${API_ORIGIN}/api/v1/auth/oauth/session`, {
@@ -14,7 +21,7 @@ export default function setupPage({ navigate }) {
           Accept: "application/json",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({}),
+        body: JSON.stringify(code ? { code } : {}),
       });
 
       let result = {};
