@@ -1258,3 +1258,12 @@
     }
 
   
+/* Keep the Support and Feedback tags above the message card on small screens. */
+.floating-contact {
+  z-index: 3;
+}
+
+@media (max-width: 480px) {
+  .floating-one { left: 4%; top: 8%; }
+  .floating-two { right: 4%; bottom: 8%; }
+}

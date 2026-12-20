@@ -141,6 +141,26 @@ html[data-seeker-sidebar] body {
   }
 }
 
+/* On phones the toggle is a small round button so it covers less of the page. */
+@media (max-width: 600px) {
+  .seeker-sidebar-toggle {
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    font-size: 18px;
+  }
+
+  .seeker-sidebar-toggle-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .seeker-sidebar,
   .seeker-sidebar-link {

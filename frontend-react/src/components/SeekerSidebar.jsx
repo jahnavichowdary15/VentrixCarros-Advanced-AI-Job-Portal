@@ -81,9 +81,11 @@ export default function SeekerSidebar() {
         className="seeker-sidebar-toggle"
         aria-expanded={open}
         aria-controls="seekerSidebar"
+        aria-label="Open menu"
         onClick={() => setOpen((value) => !value)}
       >
-        <span aria-hidden="true">☰</span> Menu
+        <span aria-hidden="true">☰</span>
+        <span className="seeker-sidebar-toggle-text">Menu</span>
       </button>
 
       {open && <div className="seeker-sidebar-backdrop" onClick={() => setOpen(false)} />}
