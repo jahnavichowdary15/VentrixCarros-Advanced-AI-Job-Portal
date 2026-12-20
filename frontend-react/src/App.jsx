@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import LinkInterceptor from "./components/LinkInterceptor.jsx";
+import SeekerSidebar from "./components/SeekerSidebar.jsx";
 import RequireAuth from "./components/RequireAuth.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
@@ -34,6 +35,7 @@ export default function App() {
   return (
     <Suspense fallback={null}>
       <LinkInterceptor />
+      <SeekerSidebar />
       <Routes>
         <Route path="/about" element={<About />} />
         <Route path="/applications" element={<RequireAuth seekerOnly><Applications /></RequireAuth>} />

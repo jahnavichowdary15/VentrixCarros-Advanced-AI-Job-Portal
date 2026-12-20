@@ -1,0 +1,149 @@
+/* Job seeker sidebar shown on pages other than the dashboard. */
+:root {
+  --seeker-sidebar-width: 240px;
+}
+
+body.has-seeker-sidebar {
+  padding-left: var(--seeker-sidebar-width);
+}
+
+.seeker-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 1100;
+  width: var(--seeker-sidebar-width);
+  padding: 30px 16px 24px;
+  overflow-y: auto;
+  color: #cbd5e1;
+  background:
+    radial-gradient(circle at 10% 0%, rgba(37, 99, 235, 0.24), transparent 34%),
+    linear-gradient(180deg, #0b1935 0%, #081329 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  font-family: Inter, system-ui, sans-serif;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: #334766 transparent;
+}
+
+.seeker-sidebar * {
+  box-sizing: border-box;
+}
+
+.seeker-sidebar-label {
+  margin: 0 0 16px;
+  padding: 0 12px;
+  color: #8da4c5;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.seeker-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.seeker-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: #a9b9d1;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.seeker-sidebar-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(255, 255, 255, 0.07);
+  transform: translateX(3px);
+}
+
+.seeker-sidebar-link.active {
+  color: #fff;
+  background: linear-gradient(110deg, rgba(37, 99, 235, 0.95), rgba(79, 70, 229, 0.85));
+  border-color: rgba(147, 197, 253, 0.2);
+  box-shadow: 0 7px 18px rgba(37, 99, 235, 0.22);
+}
+
+.seeker-sidebar-link:focus-visible,
+.seeker-sidebar-toggle:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.seeker-sidebar-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  font-size: 17px;
+}
+
+.seeker-sidebar-toggle,
+.seeker-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  body.has-seeker-sidebar {
+    padding-left: 0;
+  }
+
+  .seeker-sidebar {
+    transform: translateX(-105%);
+    transition: transform 0.25s ease;
+    box-shadow: 20px 0 50px rgba(5, 10, 48, 0.3);
+  }
+
+  .seeker-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .seeker-sidebar-toggle {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 1090;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: #0b1935;
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 10px 28px rgba(5, 10, 48, 0.3);
+    cursor: pointer;
+  }
+
+  .seeker-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1095;
+    display: block;
+    background: rgba(5, 10, 48, 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seeker-sidebar,
+  .seeker-sidebar-link {
+    transition: none;
+  }
+}
