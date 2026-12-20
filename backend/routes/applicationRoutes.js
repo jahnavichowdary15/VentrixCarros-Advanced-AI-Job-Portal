@@ -137,10 +137,14 @@ router.post(
         }
       });
 
-      if (existingApplication) {
+      // One active application per job. To apply again, the job seeker must
+      // withdraw the earlier application first.
+      if (existingApplication && existingApplication.status !== "WITHDRAWN") {
         return res.status(409).json({
           success: false,
-          message: "You have already applied for this job.",
+          code: "ALREADY_APPLIED",
+          message:
+            "You have already applied for this job. Withdraw that application from My Applications if you want to apply again.",
           application: existingApplication
         });
       }
@@ -174,26 +178,43 @@ router.post(
         }
       }
 
-      const application = await prisma.application.create({
-        data: {
-          userId: req.auth.userId,
-          jobId: job.id,
-          coverLetter: coverLetter?.trim() || null,
-          resumeUrl: resumeUrl?.trim() || null,
-          ...(hireApplication
-            ? { externalId: hireApplication.externalId, status: hireApplication.status }
-            : {})
-        },
-        include: {
-          job: {
-            include: jobInclude
-          }
-        }
-      });
+      const applicationData = {
+        coverLetter: coverLetter?.trim() || null,
+        resumeUrl: resumeUrl?.trim() || null,
+        ...(hireApplication
+          ? { externalId: hireApplication.externalId, status: hireApplication.status }
+          : {})
+      };
 
-      return res.status(201).json({
+      // Applying again after a withdrawal reuses the same row (user and job are unique together).
+      const application = existingApplication
+        ? await prisma.application.update({
+            where: { id: existingApplication.id },
+            data: {
+              ...applicationData,
+              status: applicationData.status || "APPLIED",
+              appliedAt: new Date()
+            },
+            include: { job: { include: jobInclude } }
+          })
+        : await prisma.application.create({
+            data: {
+              userId: req.auth.userId,
+              jobId: job.id,
+              ...applicationData
+            },
+            include: {
+              job: {
+                include: jobInclude
+              }
+            }
+          });
+
+      return res.status(existingApplication ? 200 : 201).json({
         success: true,
-        message: "Application submitted successfully.",
+        message: existingApplication
+          ? "You have applied for this job again."
+          : "Application submitted successfully.",
         application
       });
     } catch (error) {

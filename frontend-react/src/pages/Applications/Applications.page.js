@@ -129,6 +129,64 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
         alert(details.join(""));
       });
       actionCell.appendChild(detailsButton);
+
+      // One application per job: withdraw it first to apply again.
+      const jobId = application.jobId || job.id;
+      if (status.value === "WITHDRAWN" && jobId) {
+        const applyAgain = document.createElement("a");
+        applyAgain.className = "table-action";
+        applyAgain.href = `/job-details?id=${encodeURIComponent(jobId)}`;
+        applyAgain.textContent = "Apply again";
+        applyAgain.style.marginLeft = "8px";
+        applyAgain.style.textDecoration = "none";
+        actionCell.appendChild(applyAgain);
+      } else if (!["WITHDRAWN", "REJECTED", "OFFERED"].includes(status.value)) {
+        const withdrawButton = document.createElement("button");
+        withdrawButton.type = "button";
+        withdrawButton.className = "table-action";
+        withdrawButton.textContent = "Withdraw";
+        withdrawButton.style.marginLeft = "8px";
+        withdrawButton.style.color = "#dc2626";
+        let confirmTimer = null;
+        withdrawButton.addEventListener("click", async () => {
+          if (withdrawButton.dataset.confirm !== "yes") {
+            withdrawButton.dataset.confirm = "yes";
+            withdrawButton.textContent = "Confirm withdraw";
+            confirmTimer = timers.setTimeout(() => {
+              withdrawButton.dataset.confirm = "";
+              withdrawButton.textContent = "Withdraw";
+            }, 4000);
+            return;
+          }
+          timers.clearTimeout(confirmTimer);
+          withdrawButton.disabled = true;
+          withdrawButton.textContent = "Withdrawing…";
+          try {
+            const response = await fetch(
+              `${API_BASE}/applications/${encodeURIComponent(application.id)}/withdraw`,
+              {
+                method: "PATCH",
+                headers: {
+                  Accept: "application/json",
+                  Authorization: `Bearer ${getToken()}`
+                }
+              }
+            );
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || data.success === false) {
+              throw new Error(data.message || "Could not withdraw the application.");
+            }
+            loadApplications();
+          } catch (error) {
+            withdrawButton.disabled = false;
+            withdrawButton.dataset.confirm = "";
+            withdrawButton.textContent = "Withdraw";
+            alert(error.message);
+          }
+        });
+        actionCell.appendChild(withdrawButton);
+      }
+
       row.appendChild(actionCell);
 
       applicationsBody.appendChild(row);

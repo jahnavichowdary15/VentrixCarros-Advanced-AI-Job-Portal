@@ -144,8 +144,6 @@ export default function Signup() {
                     <option value="job-seeker">Job seeker</option>
 
                     <option value="student">Student or fresher</option>
-
-                    <option value="employer">Employer / Company</option>
                   </select>{" "}
                 </div>{" "}
                 <div className="form-group">

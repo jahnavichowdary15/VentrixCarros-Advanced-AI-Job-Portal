@@ -223,3 +223,17 @@
     padding: 20px;
   }
 }
+
+.jd-button-outline {
+  border: 1px solid #fecaca;
+  background: #fff;
+  color: #dc2626;
+}
+
+.jd-button-outline:hover {
+  background: #fef2f2;
+}
+
+.jd-reapply-hint {
+  margin-top: 16px;
+}

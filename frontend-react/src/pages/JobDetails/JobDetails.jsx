@@ -92,6 +92,7 @@ export default function JobDetails() {
   const [consent, setConsent] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false);
 
   usePage({
     title: job ? `${job.title} | VentrixCarros` : "Job details | VentrixCarros",
@@ -188,6 +189,36 @@ export default function JobDetails() {
     }
   }
 
+  async function withdraw() {
+    if (busy || !application) return;
+    if (!confirmWithdraw) {
+      setConfirmWithdraw(true);
+      return;
+    }
+
+    setBusy(true);
+    setMessage(null);
+    try {
+      const data = await api(`/applications/${encodeURIComponent(application.id)}/withdraw`, {
+        method: "PATCH",
+      });
+      setApplication(data.application);
+      setMessage({ type: "success", text: "Application withdrawn. You can apply again below." });
+    } catch (error) {
+      if (error.status === 401) return goToLogin();
+      setMessage({ type: "error", text: error.message });
+    } finally {
+      setBusy(false);
+      setConfirmWithdraw(false);
+    }
+  }
+
+  // A withdrawn application does not block a new one.
+  const activeApplication =
+    application && application.status !== "WITHDRAWN" ? application : null;
+  const canWithdraw =
+    activeApplication && !["REJECTED", "OFFERED"].includes(activeApplication.status);
+
   const salary = job ? formatSalary(job) : null;
 
   return (
@@ -255,18 +286,39 @@ export default function JobDetails() {
               </article>
 
               <aside className="jd-card jd-apply">
-                {application ? (
+                {activeApplication ? (
                   <>
                     <h2>You applied</h2>
                     <p className="jd-status">
-                      Status: <strong>{STATUS_LABELS[application.status] || application.status}</strong>
+                      Status:{" "}
+                      <strong>
+                        {STATUS_LABELS[activeApplication.status] || activeApplication.status}
+                      </strong>
                     </p>
-                    {message?.type === "success" && (
-                      <div className="message show success">{message.text}</div>
-                    )}
+                    {message && <div className={`message show ${message.type}`}>{message.text}</div>}
                     <a href="/applications" className="jd-button">
                       View my applications
                     </a>
+                    {canWithdraw && (
+                      <>
+                        <p className="jd-hint jd-reapply-hint">
+                          You can apply for a job only once. To apply again, withdraw this
+                          application first.
+                        </p>
+                        <button
+                          type="button"
+                          className="jd-button jd-button-outline"
+                          onClick={withdraw}
+                          disabled={busy}
+                        >
+                          {busy
+                            ? "Withdrawing…"
+                            : confirmWithdraw
+                              ? "Click again to confirm"
+                              : "Withdraw application"}
+                        </button>
+                      </>
+                    )}
                   </>
                 ) : !token ? (
                   <>
@@ -283,7 +335,10 @@ export default function JobDetails() {
                   </>
                 ) : (
                   <form onSubmit={apply} noValidate>
-                    <h2>Apply for this job</h2>
+                    <h2>{application ? "Apply again" : "Apply for this job"}</h2>
+                    {application && !message && (
+                      <p className="jd-hint">You withdrew your earlier application for this job.</p>
+                    )}
 
                     <label className="jd-label" htmlFor="resumeInput">
                       Resume {job.externalSource === "hire" ? "" : "(optional)"}
