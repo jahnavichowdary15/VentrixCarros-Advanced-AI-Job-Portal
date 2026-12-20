@@ -197,6 +197,12 @@ async function submitApplication({ job, user, profile, resumeFile, consent }) {
   if (profile?.phone) form.append("phone", profile.phone);
   if (profile?.location) form.append("location", profile.location);
   if (profile?.headline) form.append("currentRole", profile.headline);
+  // Skills and experience let HR see the candidate's profile on Ventrix Hire.
+  const skills = Array.isArray(profile?.skills)
+    ? profile.skills.filter((skill) => typeof skill === "string" && skill.trim())
+    : [];
+  if (skills.length) form.append("skills", JSON.stringify(skills.slice(0, 50)));
+  if (profile?.experience) form.append("experience", String(profile.experience).slice(0, 100));
   form.append("communicationConsent", consent ? "true" : "false");
 
   if (resumeFile) {
