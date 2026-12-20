@@ -3,7 +3,7 @@
   --seeker-sidebar-width: 240px;
 }
 
-body.has-seeker-sidebar {
+html[data-seeker-sidebar] body {
   padding-left: var(--seeker-sidebar-width);
 }
 
@@ -98,7 +98,7 @@ body.has-seeker-sidebar {
 }
 
 @media (max-width: 900px) {
-  body.has-seeker-sidebar {
+  html[data-seeker-sidebar] body {
     padding-left: 0;
   }
 

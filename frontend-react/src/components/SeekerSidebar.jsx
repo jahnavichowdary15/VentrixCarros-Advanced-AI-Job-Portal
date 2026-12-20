@@ -53,8 +53,10 @@ export default function SeekerSidebar() {
 
   useEffect(() => {
     if (!visible) return undefined;
-    document.body.classList.add("has-seeker-sidebar");
-    return () => document.body.classList.remove("has-seeker-sidebar");
+    // Pages replace body's class list when they mount, so mark <html> instead.
+    const root = document.documentElement;
+    root.setAttribute("data-seeker-sidebar", "");
+    return () => root.removeAttribute("data-seeker-sidebar");
   }, [visible]);
 
   useEffect(() => {
