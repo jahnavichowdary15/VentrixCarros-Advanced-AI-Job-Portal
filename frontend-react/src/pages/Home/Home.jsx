@@ -299,19 +299,23 @@ export default function Home() {
         aria-label="Loading VentrixCarros"
       >
         <div className="loader-content">
-          <div className="loader-logo">
-            <span className="loader-logo-mark">V</span>
-            <span>
-              Ventrix
-              <span>Carros</span>
-            </span>
-          </div>
+          <div className="loader-logo-wrap">
+            <span className="loader-ring" aria-hidden="true"></span>
+            <span
+              className="loader-ring loader-ring-delay"
+              aria-hidden="true"
+            ></span>
 
-          <div className="loader-orbit" aria-hidden="true">
-            <div className="loader-core"></div>
-            <span className="loader-dot dot-one"></span>
-            <span className="loader-dot dot-two"></span>
-            <span className="loader-dot dot-three"></span>
+            <div className="loader-logo-card">
+              <img
+                src="/logo.jpeg"
+                alt="VentrixCarros"
+                className="loader-logo-image"
+                onError={(event) => {
+                  event.currentTarget.style.display = "none";
+                }}
+              />
+            </div>
           </div>
 
           <p className="loader-text">Preparing your career workspace</p>
@@ -486,21 +490,7 @@ export default function Home() {
             </motion.div>
           </div>
         </section>
-        <section id="features" className="features">
-          <div className="container">
-            <div className="feature-grid">
-              {features.map((feature) => (
-                <motion.img
-                  key={feature.id}
-                  src={feature.image}
-                  alt={`VentrixCarros feature ${feature.id}`}
-                  className="feature-image"
-                  loading="lazy"
-                />
-              ))}
-            </div>
-          </div>
-        </section>
+
         {/* AI Tools Section */}
         <motion.section
           className="section ai-tools-section"
@@ -527,58 +517,39 @@ export default function Home() {
               </p>
             </motion.div>
 
-            <motion.div className="ai-tools-grid" variants={containerVariants}>
-              {tools.map((tool) => (
-                <motion.article
-                  className="ai-tool-card"
-                  key={tool.title}
-                  variants={cardVariants}
-                  whileHover={
-                    shouldReduceMotion
-                      ? undefined
-                      : {
-                          y: -9,
-                          scale: 1.015,
-                          transition: {
-                            duration: 0.25,
-                          },
+            <motion.section
+              id="features"
+              className="features"
+              initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.8, ease }}
+            >
+              <div className="feature-marquee">
+                <div className="feature-track">
+                  {/* List is rendered twice so the loop is seamless */}
+                  {[...features, ...features].map((feature, index) => {
+                    const isDuplicate = index >= features.length;
+
+                    return (
+                      <img
+                        key={`${feature.id}-${index}`}
+                        src={feature.image}
+                        alt={
+                          isDuplicate
+                            ? ""
+                            : `VentrixCarros feature ${feature.id}`
                         }
-                  }
-                >
-                  <div className="ai-tool-top">
-                    <motion.div
-                      className={`ai-tool-icon ${tool.className}`}
-                      whileHover={
-                        shouldReduceMotion
-                          ? undefined
-                          : {
-                              rotate: 12,
-                              scale: 1.12,
-                            }
-                      }
-                      transition={{
-                        type: "spring",
-                        stiffness: 300,
-                        damping: 15,
-                      }}
-                    >
-                      {tool.icon}
-                    </motion.div>
-
-                    <span className="ai-badge">AI POWERED</span>
-                  </div>
-
-                  <h3>{tool.title}</h3>
-
-                  <p>{tool.description}</p>
-
-                  <a href={tool.link} className="tool-link">
-                    {tool.linkText}
-                    <span>→</span>
-                  </a>
-                </motion.article>
-              ))}
-            </motion.div>
+                        aria-hidden={isDuplicate ? "true" : undefined}
+                        className="feature-image"
+                        loading="lazy"
+                        draggable="false"
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.section>
           </div>
         </motion.section>
       </main>
@@ -608,11 +579,6 @@ export default function Home() {
                   alt="VentrixCarros logo"
                   className="footer-logo-image"
                 />
-
-                <span>
-                  VENTRIX
-                  <span className="footer-brand-highlight">CARROS</span>
-                </span>
               </a>
 
               <p className="footer-description">
