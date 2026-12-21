@@ -124,7 +124,7 @@ export default function ForgotPassword() {
     <>
       <header className="header">
         <a className="brand" href="/" aria-label="VentrixCarros home">
-          <img src="/logo.jpeg" alt="VentrixCarros logo" />
+          <img src="/logo.png" alt="VentrixCarros logo" />
           <span>VentrixCarros</span>
         </a>
         <div className="header-right">

@@ -1,15 +1,19 @@
 import { usePage } from "../../hooks/usePage.js";
 import css from "./Home.css?inline";
 import setupPage from "./Home.page.js";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from "framer-motion";
+import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
+
+const ease = [0.22, 1, 0.36, 1];
+
+const features = [
+  { id: 1, image: "/j1.jpeg" },
+  { id: 2, image: "/j2.jpeg" },
+  { id: 3, image: "/j3.jpeg" },
+  { id: 4, image: "/j4.jpeg" },
+  { id: 5, image: "/j5.jpeg" },
+];
 
 export default function Home() {
   usePage({
@@ -25,12 +29,19 @@ export default function Home() {
   const [ready, setReady] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  const heroRef = useRef(null);
-  const shouldReduceMotion = useReducedMotion();
+  const reduce = useReducedMotion();
+  const [isMobile, setIsMobile] = useState(
+    () => window.matchMedia("(max-width: 760px)").matches,
+  );
 
-  const closeMenu = () => {
-    setMenuOpen(false);
-  };
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 760px)");
+    const update = () => setIsMobile(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  const closeMenu = () => setMenuOpen(false);
 
   const handleSkipLoader = () => {
     document.body.classList.remove("loading");
@@ -40,253 +51,105 @@ export default function Home() {
   // Wait until the loading screen disappears.
   useEffect(() => {
     const onReady = () => setReady(true);
-
     window.addEventListener("ventrix:home-ready", onReady);
 
     if (!document.body.classList.contains("loading")) {
       setReady(true);
     }
 
-    return () => {
-      window.removeEventListener("ventrix:home-ready", onReady);
-    };
+    return () => window.removeEventListener("ventrix:home-ready", onReady);
   }, []);
 
   // Header scroll effect.
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 12);
-    };
-
+    const onScroll = () => setScrolled(window.scrollY > 12);
     onScroll();
-
-    window.addEventListener("scroll", onScroll, {
-      passive: true,
-    });
-
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   // Scroll progress bar.
   const { scrollYProgress } = useScroll();
-
   const progressScale = useSpring(scrollYProgress, {
     stiffness: 120,
     damping: 25,
     restDelta: 0.001,
   });
 
-  // Hero video scroll animation.
-  const { scrollYProgress: heroProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
-  });
+  const d = (value) => (reduce ? 0 : value);
+  const dist = (value) => (reduce ? 0 : value);
 
-  const heroScale = useTransform(
-    heroProgress,
-    [0, 1],
-    [1, shouldReduceMotion ? 1 : 1.12],
-  );
+  /* ---------- Variants ---------- */
 
-  const heroOpacity = useTransform(
-    heroProgress,
-    [0, 1],
-    [1, shouldReduceMotion ? 1 : 0.35],
-  );
-
-  const ease = [0.22, 1, 0.36, 1];
-
-  // Header animations.
   const headerVariants = {
-    hidden: {
-      y: shouldReduceMotion ? 0 : -90,
-      opacity: 0,
-    },
+    hidden: { y: dist(-90), opacity: 0 },
     visible: {
       y: 0,
       opacity: 1,
       transition: {
-        duration: shouldReduceMotion ? 0 : 0.7,
+        duration: d(0.7),
         ease,
-        staggerChildren: shouldReduceMotion ? 0 : 0.07,
-        delayChildren: shouldReduceMotion ? 0 : 0.2,
+        staggerChildren: d(0.07),
+        delayChildren: d(0.2),
       },
     },
   };
 
   const navItemVariants = {
-    hidden: {
-      y: shouldReduceMotion ? 0 : -12,
-      opacity: 0,
-    },
+    hidden: { y: dist(-12), opacity: 0 },
+    visible: { y: 0, opacity: 1, transition: { duration: d(0.45), ease } },
+  };
+
+  const heroVideoVariants = {
+    hidden: { opacity: 0, scale: reduce ? 1 : 1.04 },
     visible: {
-      y: 0,
       opacity: 1,
-      transition: {
-        duration: shouldReduceMotion ? 0 : 0.45,
-        ease,
-      },
+      scale: 1,
+      transition: { duration: d(1.2), ease },
     },
   };
 
-  // Hero button animations.
   const heroActionsVariants = {
     hidden: {},
     visible: {
-      transition: {
-        staggerChildren: shouldReduceMotion ? 0 : 0.15,
-        delayChildren: shouldReduceMotion ? 0 : 0.45,
-      },
+      transition: { staggerChildren: d(0.15), delayChildren: d(0.6) },
     },
   };
 
   const heroButtonVariants = {
-    hidden: {
-      opacity: 0,
-      y: shouldReduceMotion ? 0 : 30,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: shouldReduceMotion ? 0 : 0.7,
-        ease,
-      },
-    },
+    hidden: { opacity: 0, y: dist(30) },
+    visible: { opacity: 1, y: 0, transition: { duration: d(0.7), ease } },
   };
 
-  const buttonMotion = shouldReduceMotion
-    ? {}
-    : {
-        whileHover: {
-          scale: 1.05,
-          y: -2,
-        },
-        whileTap: {
-          scale: 0.97,
-        },
-        transition: {
-          type: "spring",
-          stiffness: 400,
-          damping: 22,
-        },
-      };
+  const sectionVariants = {
+    hidden: {},
+    visible: { transition: { staggerChildren: d(0.1) } },
+  };
 
-  // Footer animations.
+  const riseVariants = {
+    hidden: { opacity: 0, y: dist(35) },
+    visible: { opacity: 1, y: 0, transition: { duration: d(0.7), ease } },
+  };
+
   const footerVariants = {
     hidden: {},
-    visible: {
-      transition: {
-        staggerChildren: shouldReduceMotion ? 0 : 0.1,
-      },
-    },
+    visible: { transition: { staggerChildren: d(0.1) } },
   };
 
   const footerItemVariants = {
-    hidden: {
-      opacity: 0,
-      y: shouldReduceMotion ? 0 : 30,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: shouldReduceMotion ? 0 : 0.6,
-        ease,
-      },
-    },
+    hidden: { opacity: 0, y: dist(30) },
+    visible: { opacity: 1, y: 0, transition: { duration: d(0.6), ease } },
   };
 
-  // AI tools animations.
-  const containerVariants = {
-    hidden: {},
-    visible: {
-      transition: {
-        staggerChildren: shouldReduceMotion ? 0 : 0.12,
-      },
-    },
-  };
+  const buttonMotion = reduce
+    ? {}
+    : {
+        whileHover: { scale: 1.05, y: -2 },
+        whileTap: { scale: 0.97 },
+        transition: { type: "spring", stiffness: 400, damping: 22 },
+      };
 
-  const cardVariants = {
-    hidden: {
-      opacity: 0,
-      y: shouldReduceMotion ? 0 : 35,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: shouldReduceMotion ? 0 : 0.7,
-        ease,
-      },
-    },
-  };
-
-  const tools = [
-    {
-      icon: "▤",
-      className: "",
-      title: "AI Resume Analyzer",
-      description:
-        "Get an ATS score, find missing keywords, and improve your resume for your target role.",
-      link: "/resume",
-      linkText: "Analyze your resume",
-    },
-    {
-      icon: "⌕",
-      className: "purple-tool",
-      title: "AI Job Matcher",
-      description:
-        "Discover jobs that match your skills, experience, preferences, and career direction.",
-      link: "/jobs",
-      linkText: "Find matching jobs",
-    },
-    {
-      icon: "◉",
-      className: "orange-tool",
-      title: "AI Mock Interview",
-      description:
-        "Practice technical and behavioral questions and receive structured feedback.",
-      link: "/interview",
-      linkText: "Practice interviews",
-    },
-    {
-      icon: "✦",
-      className: "green-tool",
-      title: "Cover Letter Generator",
-      description:
-        "Create a personalized cover letter based on your resume and the job description.",
-      link: "/cover-letter",
-      linkText: "Create a cover letter",
-    },
-    {
-      icon: "↗",
-      className: "pink-tool",
-      title: "Career Roadmap",
-      description:
-        "Turn your current skills and target role into a practical, step-by-step plan.",
-      link: "/roadmap",
-      linkText: "Build your roadmap",
-    },
-    {
-      icon: "₹",
-      className: "yellow-tool",
-      title: "Salary Insights",
-      description:
-        "Explore estimated salary ranges, in-demand skills, and negotiation guidance.",
-      link: "/salary",
-      linkText: "Explore salary data",
-    },
-  ];
-  const features = [
-    { id: 1, image: "/j1.jpeg" },
-    { id: 2, image: "/j2.jpeg" },
-    { id: 3, image: "/j3.jpeg" },
-    { id: 4, image: "/j4.jpeg" },
-    { id: 5, image: "/j5.jpeg" },
-  ];
+  const viewportOnce = { once: true, amount: 0.15 };
 
   return (
     <>
@@ -299,40 +162,33 @@ export default function Home() {
         aria-label="Loading VentrixCarros"
       >
         <div className="loader-content">
-          <div className="loader-logo-wrap">
-            <span className="loader-ring" aria-hidden="true"></span>
-            <span
-              className="loader-ring loader-ring-delay"
-              aria-hidden="true"
-            ></span>
-
-            <div className="loader-logo-card">
-              <img
-                src="/logo.jpeg"
-                alt="VentrixCarros"
-                className="loader-logo-image"
-                onError={(event) => {
-                  event.currentTarget.style.display = "none";
-                }}
-              />
-            </div>
+          <div className="loader-logo">
+            <img src="/logo.png" alt="VentrixCarros" />
+            <span className="loader-shine" aria-hidden="true"></span>
           </div>
 
-          <p className="loader-text">Preparing your career workspace</p>
+          <p className="loader-text">
+            Loading
+            <span className="loader-dots" aria-hidden="true">
+              <i>.</i>
+              <i>.</i>
+              <i>.</i>
+            </span>
+          </p>
 
           <div className="loader-progress" aria-hidden="true">
             <span></span>
           </div>
-
-          <button
-            type="button"
-            className="skip-loader"
-            id="skipLoader"
-            onClick={handleSkipLoader}
-          >
-            Skip
-          </button>
         </div>
+
+        <button
+          type="button"
+          className="skip-loader"
+          id="skipLoader"
+          onClick={handleSkipLoader}
+        >
+          Skip
+        </button>
       </div>
 
       {/* Scroll Progress */}
@@ -350,21 +206,25 @@ export default function Home() {
         animate={ready ? "visible" : "hidden"}
       >
         <div className="container navbar">
-          <a
+          <motion.a
             href="#home"
             className="logo"
             aria-label="VentrixCarros home"
             onClick={closeMenu}
+            variants={navItemVariants}
+            {...(reduce
+              ? {}
+              : { whileHover: { scale: 1.04 }, whileTap: { scale: 0.97 } })}
           >
             <img
-              src="/logo.jpeg"
+              src="/logo.png"
               alt="VentrixCarros logo"
               className="header-logo-image"
               onError={(event) => {
                 event.currentTarget.style.display = "none";
               }}
             />
-          </a>
+          </motion.a>
 
           {/* Mobile Menu */}
           <button
@@ -443,20 +303,20 @@ export default function Home() {
         </div>
       </motion.header>
 
-      <main>
-        {/* Hero Section */}
-        <section className="hero-section" id="home" ref={heroRef}>
+      <main id="home">
+        {/* Hero stays fixed while the next section slides over it */}
+        <section className="hero-section">
           <div className="hero-video-wrap">
             <motion.video
-              style={{
-                scale: heroScale,
-                opacity: heroOpacity,
-              }}
               className="hero-video"
+              variants={heroVideoVariants}
+              initial="hidden"
+              animate={ready ? "visible" : "hidden"}
               autoPlay
               muted
               loop
               playsInline
+              disablePictureInPicture
               preload="auto"
             >
               {/* Mobile Video */}
@@ -473,21 +333,23 @@ export default function Home() {
             <div className="hero-overlay"></div>
 
             {/* Hero Actions */}
-            <motion.div
-              className="hero-actions"
-              variants={heroActionsVariants}
-              initial="hidden"
-              animate={ready ? "visible" : "hidden"}
-            >
-              <motion.a
-                href="/signup"
-                className="btn btn-outline"
-                variants={heroButtonVariants}
-                {...buttonMotion}
+            <div className="hero-actions-wrap">
+              <motion.div
+                className="hero-actions"
+                variants={heroActionsVariants}
+                initial="hidden"
+                animate={ready ? "visible" : "hidden"}
               >
-                Create free profile
-              </motion.a>
-            </motion.div>
+                <motion.a
+                  href="/signup"
+                  className="btn btn-outline hero-btn"
+                  variants={heroButtonVariants}
+                  {...buttonMotion}
+                >
+                  Create free profile
+                </motion.a>
+              </motion.div>
+            </div>
           </div>
         </section>
 
@@ -495,15 +357,27 @@ export default function Home() {
         <motion.section
           className="section ai-tools-section"
           id="aiTools"
+          variants={sectionVariants}
           initial="hidden"
           whileInView="visible"
-          viewport={{
-            once: true,
-            amount: 0.15,
-          }}
+          viewport={viewportOnce}
         >
+          {/* Soft floating background shapes */}
+          <motion.span
+            className="ai-blob ai-blob-one"
+            aria-hidden="true"
+            animate={reduce ? undefined : { y: [0, -30, 0], x: [0, 20, 0] }}
+            transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+          />
+          <motion.span
+            className="ai-blob ai-blob-two"
+            aria-hidden="true"
+            animate={reduce ? undefined : { y: [0, 30, 0], x: [0, -25, 0] }}
+            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+          />
+
           <div className="container">
-            <motion.div className="section-heading" variants={cardVariants}>
+            <motion.div className="section-heading" variants={riseVariants}>
               <p className="eyebrow">Prepare with intelligence</p>
 
               <h2>
@@ -517,39 +391,74 @@ export default function Home() {
               </p>
             </motion.div>
 
-            <motion.section
+            {/* Features: cards fan out when scrolled into view */}
+            <motion.div
               id="features"
               className="features"
-              initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.8, ease }}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: isMobile ? 0.1 : 0.4 }}
             >
-              <div className="feature-marquee">
-                <div className="feature-track">
-                  {/* List is rendered twice so the loop is seamless */}
-                  {[...features, ...features].map((feature, index) => {
-                    const isDuplicate = index >= features.length;
+              {features.map((feature, index) => {
+                const side = index - (features.length - 1) / 2;
+                const lift = {
+                  y: -28,
+                  rotate: 0,
+                  scale: 1.12,
+                  zIndex: 10,
+                  transition: { type: "spring", stiffness: 260, damping: 20 },
+                };
 
-                    return (
-                      <img
-                        key={`${feature.id}-${index}`}
-                        src={feature.image}
-                        alt={
-                          isDuplicate
-                            ? ""
-                            : `VentrixCarros feature ${feature.id}`
+                return (
+                  <motion.figure
+                    key={feature.id}
+                    className="feature-card"
+                    variants={{
+                      hidden: reduce
+                        ? { opacity: 1 }
+                        : isMobile
+                          ? { opacity: 0, y: 60, rotate: side % 2 ? 6 : -6 }
+                          : {
+                              opacity: 0,
+                              x: `${-side * 98}%`,
+                              y: 80,
+                              rotate: 0,
+                              scale: 0.85,
+                            },
+                      visible: {
+                        opacity: 1,
+                        x: 0,
+                        y: isMobile ? 0 : side * side * 16,
+                        rotate: isMobile ? 0 : side * 5,
+                        scale: 1,
+                        zIndex: 5 - Math.abs(side),
+                        transition: {
+                          type: "spring",
+                          stiffness: 90,
+                          damping: 15,
+                          delay: isMobile ? 0 : d(Math.abs(side) * 0.12),
+                        },
+                      },
+                    }}
+                    {...(isMobile
+                      ? {
+                          initial: "hidden",
+                          whileInView: "visible",
+                          viewport: { once: true, amount: 0.3 },
                         }
-                        aria-hidden={isDuplicate ? "true" : undefined}
-                        className="feature-image"
-                        loading="lazy"
-                        draggable="false"
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            </motion.section>
+                      : reduce
+                        ? {}
+                        : { whileHover: lift, whileTap: lift })}
+                  >
+                    <img
+                      src={feature.image}
+                      alt={`VentrixCarros feature ${feature.id}`}
+                      draggable="false"
+                    />
+                  </motion.figure>
+                );
+              })}
+            </motion.div>
           </div>
         </motion.section>
       </main>
@@ -562,10 +471,7 @@ export default function Home() {
             variants={footerVariants}
             initial="hidden"
             whileInView="visible"
-            viewport={{
-              once: true,
-              amount: 0.2,
-            }}
+            viewport={{ once: true, amount: 0.2 }}
           >
             {/* Brand */}
             <motion.div className="footer-brand" variants={footerItemVariants}>
@@ -575,7 +481,7 @@ export default function Home() {
                 aria-label="VentrixCarros home"
               >
                 <img
-                  src="/logo.jpeg"
+                  src="/logo.png"
                   alt="VentrixCarros logo"
                   className="footer-logo-image"
                 />
@@ -617,7 +523,7 @@ export default function Home() {
               </div>
             </motion.div>
 
-            {/* Opportunities */}
+            {/* Explore */}
             <motion.div className="footer-column" variants={footerItemVariants}>
               <h3>Explore</h3>
               <a href="/jobs">Find jobs</a>
@@ -651,31 +557,22 @@ export default function Home() {
         {/* Footer Highlight */}
         <motion.div
           className="container footer-highlight"
-          initial={{
-            opacity: 0,
-            y: shouldReduceMotion ? 0 : 40,
-            scale: shouldReduceMotion ? 1 : 0.97,
-          }}
-          whileInView={{
-            opacity: 1,
-            y: 0,
-            scale: 1,
-          }}
-          viewport={{
-            once: true,
-            amount: 0.4,
-          }}
-          transition={{
-            duration: shouldReduceMotion ? 0 : 0.7,
-            ease,
-          }}
+          initial={{ opacity: 0, y: dist(40), scale: reduce ? 1 : 0.97 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: d(0.7), ease }}
         >
           <div className="footer-highlight-content">
-            <div className="footer-highlight-icon">✦</div>
+            <motion.div
+              className="footer-highlight-icon"
+              animate={reduce ? undefined : { rotate: [0, 12, -12, 0] }}
+              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+            >
+              ✦
+            </motion.div>
 
             <div>
               <h3>Your next career move starts here.</h3>
-
               <p>
                 Discover opportunities and take the next step with confidence.
               </p>

@@ -137,7 +137,7 @@ export default function Dashboard() {
         <div className="container navbar">
           <a href="/" className="logo" aria-label="VentrixCarros Home">
             <img
-              src="/logo.jpeg"
+              src="/logo.png"
               alt="VentrixCarros Logo"
               className="logo-image"
             />

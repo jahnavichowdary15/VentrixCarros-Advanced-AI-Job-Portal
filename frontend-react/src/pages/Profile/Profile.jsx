@@ -21,7 +21,7 @@ export default function Profile() {
           {" "}
           <a href="/" className="logo">
             {" "}
-            <img src="/logo.jpeg" alt="VentrixCarros" className="logo-image" />{" "}
+            <img src="/logo.png" alt="VentrixCarros" className="logo-image" />{" "}
           </a>{" "}
           <div className="header-actions">
             {" "}
