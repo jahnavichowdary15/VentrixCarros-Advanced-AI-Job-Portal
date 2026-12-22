@@ -453,8 +453,7 @@ export default function Home() {
               muted
               loop
               playsInline
-              preload="metadata"
-              poster="/ventrix-job-video-poster.jpg"
+              preload="auto"
             >
               {/* Mobile Video */}
               <source

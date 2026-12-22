@@ -226,7 +226,7 @@ export default function JobDetails() {
       <header className="site-header">
         <div className="container navbar">
           <a href="/" aria-label="VentrixCarros Home">
-            <img src="/logo.png" alt="VentrixCarros Logo" className="logo-image" />
+            <img src="/logo.jpeg" alt="VentrixCarros Logo" className="logo-image" />
           </a>
           <nav className="header-actions">
             <BackToDashboard className="header-link" homeLabel="Home" />
