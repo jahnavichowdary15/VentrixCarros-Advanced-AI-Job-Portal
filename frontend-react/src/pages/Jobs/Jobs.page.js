@@ -101,6 +101,10 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
       }
     }
 
+    function keywordWords(value) {
+      return value.toLowerCase().split(/[^\p{L}\p{N}+#.]+/u).map(word => word.replace(/^\.+|\.+$/g, "")).filter(Boolean);
+    }
+
     function getFilteredJobs() {
       const keyword = keywordInput.value.trim().toLowerCase();
       const location = locationInput.value.trim().toLowerCase();
@@ -112,9 +116,11 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
         const jobLocation = job.location || "";
         const type = formatJobType(job.jobType).toLowerCase();
         const workMode = formatWorkMode(job.workMode).toLowerCase();
-        const searchable = [job.title, company, job.description, job.requirements].filter(Boolean).join(" ").toLowerCase();
+        const searchable = [job.title, company, job.description, job.requirements, jobLocation, type, workMode].filter(Boolean).join(" ").toLowerCase();
 
-        return (!keyword || searchable.includes(keyword))
+        // Every word must appear somewhere, in any order ("react developer"
+        // matches "Senior React Frontend Developer").
+        return keywordWords(keyword).every(word => searchable.includes(word))
           && (!location || jobLocation.toLowerCase().includes(location))
           && (!selectedTypes.length || selectedTypes.includes(type))
           && (!selectedWork.length || selectedWork.some(value => workMode.includes(value)));
@@ -131,6 +137,14 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
     function renderJobs(jobs) {
       jobList.replaceChildren();
       noResults.hidden = jobs.length !== 0;
+      if (!jobs.length) {
+        const filtering = keywordInput.value.trim() || locationInput.value.trim() ||
+          document.querySelector("input[data-filter]:checked");
+        noResults.querySelector("h3").textContent = filtering ? "No jobs match your search" : "No jobs available";
+        noResults.querySelector("p").textContent = filtering
+          ? "Try different keywords, check the spelling, or clear the filters to see all jobs."
+          : "There are currently no jobs available. Please check again later.";
+      }
       loadError.hidden = true;
       resultsCount.textContent = `Showing ${jobs.length} ${jobs.length === 1 ? "opportunity" : "opportunities"}`;
 
@@ -189,7 +203,13 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
 
       try {
         await loadSavedJobs();
-        const data = await apiRequest("/jobs?limit=50");
+        // Search on the server too, so jobs beyond the latest 50 are found.
+        const params = new URLSearchParams({ limit: "50" });
+        const keyword = keywordInput.value.trim();
+        const location = locationInput.value.trim();
+        if (keyword) params.set("q", keyword);
+        if (location) params.set("location", location);
+        const data = await apiRequest(`/jobs?${params}`);
         allJobs = Array.isArray(data.jobs) ? data.jobs : [];
         applyFilters();
       } catch (error) {
@@ -234,9 +254,20 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
       }
     });
 
+    let lastSearch = "";
+    function currentSearch() {
+      return `${keywordInput.value.trim().toLowerCase()}|${locationInput.value.trim().toLowerCase()}`;
+    }
+
     searchForm.addEventListener("submit", event => {
       event.preventDefault();
-      applyFilters();
+      const search = currentSearch();
+      if (search !== lastSearch) {
+        lastSearch = search;
+        loadJobs();
+      } else {
+        applyFilters();
+      }
     });
 
     document.querySelectorAll("input[data-filter]").forEach(input => {
@@ -250,7 +281,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
       locationInput.value = "";
       document.querySelectorAll("input[data-filter]").forEach(input => { input.checked = false; });
       sortSelect.value = "recommended";
-      applyFilters();
+      if (lastSearch !== "|") { lastSearch = "|"; loadJobs(); } else applyFilters();
     });
 
     mobileFilterButton.addEventListener("click", () => {
@@ -260,6 +291,10 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
 
     retryButton.addEventListener("click", loadJobs);
 
+    const startParams = new URLSearchParams(window.location.search);
+    if (startParams.get("q")) keywordInput.value = startParams.get("q");
+    if (startParams.get("location")) locationInput.value = startParams.get("location");
+    lastSearch = currentSearch();
     loadJobs();
   
 }

@@ -288,30 +288,33 @@ export default function Contact() {
             </div>{" "}
             <div className="reasons-grid">
               {" "}
-              <article className="reason-card">
+              <a className="reason-card reason-link" href="/help#jobs">
                 {" "}
                 <div className="reason-icon" aria-hidden="true">
                   ⌖
                 </div>{" "}
                 <h3>Job-search support</h3>{" "}
                 <p> Get help with job searches, filters, saved jobs, and applications. </p>{" "}
-              </article>{" "}
-              <article className="reason-card">
+              <span className="reason-cta">Job-search help →</span>
+              </a>{" "}
+              <a className="reason-card reason-link" href="/help#ai">
                 {" "}
                 <div className="reason-icon" aria-hidden="true">
                   ✦
                 </div>{" "}
                 <h3>AI tool questions</h3>{" "}
                 <p> Ask about resume analysis, mock interviews, career roadmaps, and job matching. </p>{" "}
-              </article>{" "}
-              <article className="reason-card">
+              <span className="reason-cta">AI tools help →</span>
+              </a>{" "}
+              <a className="reason-card reason-link" href="#contactForm" data-feedback="true">
                 {" "}
                 <div className="reason-icon" aria-hidden="true">
                   ♣
                 </div>{" "}
                 <h3>Feedback and ideas</h3>{" "}
                 <p> Share your feedback and help us improve the VentrixCarros experience. </p>{" "}
-              </article>{" "}
+              <span className="reason-cta">Send feedback →</span>
+              </a>{" "}
             </div>{" "}
           </section>{" "}
         </div>{" "}

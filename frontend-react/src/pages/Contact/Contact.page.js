@@ -6,6 +6,16 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
 
 
     const contactForm = document.getElementById("contactForm");
+
+    // "Feedback and ideas" card: pre-select Feedback and jump to the form.
+    document.querySelector(".reason-card[data-feedback]")?.addEventListener("click", (event) => {
+      event.preventDefault();
+      document.getElementById("category").value = "Feedback";
+      const subject = document.getElementById("subject");
+      if (!subject.value.trim()) subject.value = "Feedback and ideas";
+      contactForm.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("message").focus({ preventScroll: true });
+    });
     const formMessage = document.getElementById("formMessage");
     const submitButton = contactForm.querySelector('button[type="submit"]');
     const API_BASE_URL = API_ORIGIN + "/api/v1";

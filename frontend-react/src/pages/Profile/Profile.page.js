@@ -1,6 +1,7 @@
 // Page behaviour ported from frontend/profile.html.
 // It runs once after the page mounts. listen() and timers are cleaned up on unmount.
 import { API_ORIGIN } from "../../config.js";
+import { validateProfileFields } from "./profileValidation.js";
 
 export default function setupPage({ navigate, listen, unlisten, timers }) {
 
@@ -75,6 +76,51 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
     messageBox.textContent = message;
     messageBox.className = "message show " + type;
   }
+
+  // Validation field name -> input id on this page.
+  const FIELD_INPUTS = {
+    fullName: "fullName",
+    phone: "phone",
+    location: "location",
+    headline: "currentRole",
+    bio: "about",
+    preferredRole: "preferredRole",
+    preferredLocation: "preferredLocation",
+    portfolioUrl: "portfolio",
+    linkedinUrl: "linkedin",
+    githubUrl: "github"
+  };
+
+  function showFieldError(inputId, message) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.classList.add("input-invalid");
+    input.setAttribute("aria-invalid", "true");
+    let note = document.getElementById(inputId + "Error");
+    if (!note) {
+      note = document.createElement("p");
+      note.id = inputId + "Error";
+      note.className = "field-error";
+      input.insertAdjacentElement("afterend", note);
+      input.setAttribute("aria-describedby", note.id);
+    }
+    note.textContent = message;
+  }
+
+  function clearFieldError(inputId) {
+    const input = document.getElementById(inputId);
+    input?.classList.remove("input-invalid");
+    input?.removeAttribute("aria-invalid");
+    document.getElementById(inputId + "Error")?.remove();
+  }
+
+  function clearFieldErrors() {
+    Object.values(FIELD_INPUTS).forEach(clearFieldError);
+  }
+
+  Object.values(FIELD_INPUTS).forEach((inputId) => {
+    document.getElementById(inputId)?.addEventListener("input", () => clearFieldError(inputId));
+  });
 
   function clearMessage() {
     messageBox.textContent = "";
@@ -341,9 +387,11 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
     }
 
     if (!response.ok || result.success === false) {
-      throw new Error(
+      const error = new Error(
         result.message || "Unable to process your profile request."
       );
+      if (result.errors && typeof result.errors === "object") error.fieldErrors = result.errors;
+      throw error;
     }
 
     return result;
@@ -381,9 +429,30 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
 
     const data = readFormData();
 
-    if (!data.fullName) {
-      showMessage("Please enter your full name.", "error");
-      document.getElementById("fullName").focus();
+    // Check every typed field before saving and show each problem under its field.
+    const fieldErrors = validateProfileFields({
+      fullName: data.fullName,
+      phone: data.phone,
+      location: data.location,
+      headline: data.currentRole,
+      bio: data.about,
+      preferredRole: data.preferredRole,
+      preferredLocation: data.preferredLocation,
+      portfolioUrl: data.portfolio,
+      linkedinUrl: data.linkedin,
+      githubUrl: data.github
+    });
+    clearFieldErrors();
+    const invalid = Object.keys(fieldErrors);
+    if (invalid.length) {
+      invalid.forEach((key) => showFieldError(FIELD_INPUTS[key], fieldErrors[key]));
+      showMessage(
+        invalid.length === 1
+          ? fieldErrors[invalid[0]]
+          : `Please fix the ${invalid.length} highlighted fields.`,
+        "error"
+      );
+      document.getElementById(FIELD_INPUTS[invalid[0]])?.focus();
       return;
     }
 
@@ -426,6 +495,11 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
     } catch (error) {
       console.error("Profile save error:", error);
 
+      if (error.fieldErrors) {
+        Object.entries(error.fieldErrors).forEach(([key, message]) =>
+          showFieldError(FIELD_INPUTS[key], message)
+        );
+      }
       showMessage(
         error.message || "Unable to save your profile.",
         "error"

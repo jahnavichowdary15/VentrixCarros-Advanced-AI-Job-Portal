@@ -79,8 +79,32 @@ router.get("/", async (req, res, next) => {
       });
     }
 
+    // Every word of the search must appear somewhere in the job: title,
+    // description, requirements, location, work mode or company name.
+    // (Matching the whole phrase found nothing for searches like
+    // "react developer" when the title was "React Frontend Developer".)
+    const words = q
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}+#.]+/u)
+      .map((word) => word.replace(/^\.+|\.+$/g, ""))
+      .filter((word) => word.length > 0)
+      .slice(0, 8);
+
+    const wordClauses = words.map((word) => ({
+      OR: [
+        { title: { contains: word } },
+        { description: { contains: word } },
+        { requirements: { contains: word } },
+        { location: { contains: word } },
+        { workMode: { contains: word } },
+        { company: { name: { contains: word } } }
+      ]
+    }));
+
+    const { OR: activeOr, ...activeRest } = activeJobFilter();
+
     const where = {
-      ...activeJobFilter(),
+      ...activeRest,
       ...(jobType ? { jobType } : {}),
       ...(location
         ? {
@@ -89,15 +113,7 @@ router.get("/", async (req, res, next) => {
             }
           }
         : {}),
-      ...(q
-        ? {
-            OR: [
-              { title: { contains: q } },
-              { description: { contains: q } },
-              { requirements: { contains: q } }
-            ]
-          }
-        : {})
+      AND: [{ OR: activeOr }, ...wordClauses]
     };
 
     const [jobs, total] = await Promise.all([

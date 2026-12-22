@@ -89,10 +89,20 @@ function setBusy(button, busy, text) {
 }
 
 interviewTypeButtons.forEach((button) => {
+  button.setAttribute("aria-pressed", String(button.classList.contains("selected")));
   button.addEventListener("click", () => {
-    if (interviewId && !interviewFinished) return;
-    interviewTypeButtons.forEach((item) => item.classList.remove("selected"));
+    // While questions are being answered the type is fixed, so say why
+    // instead of silently ignoring the click.
+    if (interviewId && !interviewFinished && questions.length) {
+      showStatus(`This interview is ${selectedInterviewType}. Finish it or select Restart to choose another type.`, true);
+      return;
+    }
+    interviewTypeButtons.forEach((item) => {
+      item.classList.remove("selected");
+      item.setAttribute("aria-pressed", "false");
+    });
     button.classList.add("selected");
+    button.setAttribute("aria-pressed", "true");
     selectedInterviewType = button.dataset.interviewType;
   });
 });
@@ -417,6 +427,8 @@ async function openSavedInterview(id) {
     const saved = data.interview;
     if (!saved || !saved.report) throw new Error("A final report is not available for this interview yet.");
     interviewId = saved.id;
+    // A saved report is a finished interview: the type buttons stay usable.
+    interviewFinished = true;
     displayFinalReport(saved.report);
     showStatus(`Viewing saved interview: ${saved.role}`);
   } catch (error) {

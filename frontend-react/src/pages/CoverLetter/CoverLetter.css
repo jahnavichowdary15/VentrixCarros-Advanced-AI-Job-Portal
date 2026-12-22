@@ -1302,3 +1302,9 @@
 .history-actions { display: flex; gap: 8px; }
 .history-actions .delete-action { color: #dc2626; border-color: #fecaca; }
 @media print { .history-section { display: none !important; } }
+/* Save button: "Saved ✓" state */
+#saveButton[data-state="saved"] {
+  cursor: default;
+  opacity: 0.75;
+  color: #15803d;
+}

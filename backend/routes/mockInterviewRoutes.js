@@ -1,4 +1,5 @@
 const express = require("express");
+const { checkMeaningfulText } = require("../services/inputQuality");
 const OpenAI = require("openai");
 const { authenticateToken } = require("../middleware/authMiddleware");
 
@@ -154,6 +155,11 @@ router.post("/start", async (req, res) => {
         success: false,
         message: "The job description is too long.",
       });
+    }
+
+    const textError = checkMeaningfulText({ role, jobDescription });
+    if (textError) {
+      return res.status(400).json({ success: false, message: textError });
     }
 
     const selectedType = ALLOWED_TYPES.includes(interviewType)

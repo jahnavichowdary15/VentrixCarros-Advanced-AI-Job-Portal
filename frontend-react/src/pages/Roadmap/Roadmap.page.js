@@ -647,9 +647,54 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
           pdf.setFont("helvetica", "bold");
           pdf.setFontSize(13);
           pdf.setTextColor(49, 84, 219);
-          const wrapped = pdf.splitTextToSize(String(text || ""), usableWidth);
-          pdf.text(wrapped, margin, y);
-          y += wrapped.length * 6 + 3;
+          const wrapped = pdf.splitTextToSize(clean(text), usableWidth);
+          y += 2;
+          wrapped.forEach(line => {
+            addPageIfNeeded(7);
+            pdf.text(line, margin, y);
+            y += 6;
+          });
+          y += 1;
+        }
+
+        // jsPDF's built-in fonts only cover basic Latin characters. Curly
+        // quotes, dashes, bullets, arrows or emoji make it print the line with
+        // broken spacing, which is what made the PDF look misaligned.
+        function clean(text) {
+          return String(text ?? "")
+            .replace(/[\u2018\u2019\u201A\u2032]/g, "'")
+            .replace(/[\u201C\u201D\u201E\u2033]/g, '"')
+            .replace(/[\u2013\u2014\u2212]/g, "-")
+            .replace(/[\u2022\u25CF\u25AA\u25E6\u2023\u2043]/g, "-")
+            .replace(/[\u2192\u279C\u27A1\u21D2]/g, "->")
+            .replace(/\u2026/g, "...")
+            .replace(/\u20B9/g, "Rs.")
+            .replace(/[\u00A0\u2000-\u200B\u202F]/g, " ")
+            .normalize("NFKD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^\x20-\x7E\n]/g, "")
+            .replace(/[ \t]+/g, " ")
+            .trim();
+        }
+
+        // A numbered or bulleted line: the marker sits on the left and every
+        // wrapped line of the text lines up after it.
+        function addListItem(marker, text, options = {}) {
+          const { fontSize = 10, bold = false, color = [55, 65, 81], indent = 3, gap = 2 } = options;
+          pdf.setFont("helvetica", bold ? "bold" : "normal");
+          pdf.setFontSize(fontSize);
+          pdf.setTextColor(...color);
+          const lineHeight = fontSize * 0.5;
+          const markerText = clean(marker);
+          const markerWidth = pdf.getTextWidth(markerText + " ");
+          const wrapped = pdf.splitTextToSize(clean(text), usableWidth - indent - markerWidth);
+          wrapped.forEach((line, index) => {
+            addPageIfNeeded(lineHeight + 1);
+            if (index === 0) pdf.text(markerText, margin + indent, y);
+            pdf.text(line, margin + indent + markerWidth, y);
+            y += lineHeight;
+          });
+          y += gap;
         }
 
         function addText(text, options = {}) {
@@ -665,15 +710,16 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
           pdf.setFontSize(fontSize);
           pdf.setTextColor(...color);
 
+          const lineHeight = fontSize * 0.5;
           const wrapped = pdf.splitTextToSize(
-            String(text ?? ""),
+            clean(text),
             usableWidth - indent
           );
 
           wrapped.forEach(line => {
-            addPageIfNeeded(6);
+            addPageIfNeeded(lineHeight + 1);
             pdf.text(line, margin + indent, y);
-            y += 5;
+            y += lineHeight;
           });
 
           y += gap;
@@ -707,7 +753,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
         addHeading("SKILLS TO DEVELOP");
         if (Array.isArray(roadmap.skillGaps) && roadmap.skillGaps.length) {
           roadmap.skillGaps.forEach((item, index) => {
-            addText(`${index + 1}. ${item}`, { indent: 3 });
+            addListItem(`${index + 1}.`, item);
           });
         } else {
           addText("No specific skill gaps provided.");
@@ -717,28 +763,28 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
         if (Array.isArray(roadmap.milestones) && roadmap.milestones.length) {
           roadmap.milestones.forEach((milestone, index) => {
             addPageIfNeeded(18);
-            addText(
-              `${index + 1}. ${milestone.title || "Career milestone"}`,
-              { fontSize: 11, bold: true, color: [16, 26, 53], gap: 1 }
+            addListItem(`${index + 1}.`, milestone.title || "Career milestone",
+              { fontSize: 11, bold: true, color: [16, 26, 53], indent: 0, gap: 1 }
             );
             if (milestone.duration) {
               addText("Estimated time: " + milestone.duration, {
                 fontSize: 9,
-                color: [65, 105, 245]
+                color: [65, 105, 245],
+                indent: 6
               });
             }
             if (milestone.description) {
-              addText(milestone.description);
+              addText(milestone.description, { indent: 6 });
             }
             if (Array.isArray(milestone.tasks) && milestone.tasks.length) {
-              addText("Tasks:", { bold: true, gap: 1 });
+              addText("Tasks:", { bold: true, gap: 1, indent: 6 });
               milestone.tasks.forEach(task => {
-                addText("- " + task, { indent: 3, gap: 1 });
+                addListItem("-", task, { indent: 9, gap: 1 });
               });
             }
             if (milestone.project) {
               addText("Practical project: " + milestone.project, {
-                indent: 3,
+                indent: 6,
                 color: [49, 84, 219]
               });
             }
@@ -751,7 +797,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
         addHeading("CAREER RECOMMENDATIONS");
         if (Array.isArray(roadmap.recommendations) && roadmap.recommendations.length) {
           roadmap.recommendations.forEach((item, index) => {
-            addText(`${index + 1}. ${item}`, { indent: 3 });
+            addListItem(`${index + 1}.`, item);
           });
         } else {
           addText("No additional recommendations provided.");

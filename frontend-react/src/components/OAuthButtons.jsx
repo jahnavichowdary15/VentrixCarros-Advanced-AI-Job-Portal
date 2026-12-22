@@ -1,14 +1,48 @@
+import { useEffect, useState } from "react";
 import { API_ORIGIN } from "../config.js";
+
+// Set while the user is away on the Google or LinkedIn page. If they come back
+// to this page without finishing (Back button, or closing the consent screen),
+// the flag is still here and we say that sign-in was cancelled.
+const PENDING_KEY = "ventrixOAuthPending";
+const PROVIDER_NAMES = { google: "Google", linkedin: "LinkedIn" };
 
 export default function OAuthButtons({
   googleLabel = "Continue with Google",
   linkedinLabel = "Continue with LinkedIn",
 }) {
+  const [cancelled, setCancelled] = useState("");
+
+  useEffect(() => {
+    function checkReturn() {
+      const provider = sessionStorage.getItem(PENDING_KEY);
+      if (!provider) return;
+      sessionStorage.removeItem(PENDING_KEY);
+      // The login page already shows the server's message when there is one.
+      if (new URLSearchParams(window.location.search).get("error")) return;
+      setCancelled(`${PROVIDER_NAMES[provider] || "Social"} sign-in was cancelled. You can try again or log in with your email.`);
+    }
+    function onPageShow(event) {
+      if (event.persisted) checkReturn();
+    }
+    checkReturn();
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
   function startOAuth(provider) {
+    setCancelled("");
+    sessionStorage.setItem(PENDING_KEY, provider);
     window.location.assign(`${API_ORIGIN}/api/v1/auth/${provider}`);
   }
 
   return (
+    <>
+    {cancelled && (
+      <p className="oauth-cancelled" role="alert" style={{ margin: "0 0 12px", padding: "10px 12px", borderRadius: "10px", background: "#fef2f2", color: "#b91c1c", fontSize: "0.85rem", fontWeight: 600 }}>
+        {cancelled}
+      </p>
+    )}
     <div className="social-buttons">
       <button
         type="button"
@@ -62,5 +96,6 @@ export default function OAuthButtons({
         <span>{linkedinLabel}</span>
       </button>
     </div>
+    </>
   );
 }

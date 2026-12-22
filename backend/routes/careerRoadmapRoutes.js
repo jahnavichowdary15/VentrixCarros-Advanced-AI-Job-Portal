@@ -1,5 +1,6 @@
 
 const express = require("express");
+const { checkMeaningfulText } = require("../services/inputQuality");
 const OpenAI = require("openai");
 const { authenticateToken } = require("../middleware/authMiddleware");
 
@@ -130,6 +131,11 @@ router.post("/generate", async (req, res) => {
         success: false,
         message: "Please provide a valid list of skills.",
       });
+    }
+
+    const textError = checkMeaningfulText({ currentRole, targetRole, skills, careerGoal });
+    if (textError) {
+      return res.status(400).json({ success: false, message: textError });
     }
 
     if (

@@ -3,6 +3,8 @@ import { API_ORIGIN } from "../../config.js";
 import { takeRedirect } from "../../auth.js";
 
 export default function setupPage({ navigate }) {
+  // Back from Google or LinkedIn: the sign-in was not cancelled.
+  sessionStorage.removeItem("ventrixOAuthPending");
   const statusEl = document.getElementById("callbackStatus");
 
   // The API also sends a one-time code in the URL fragment, for browsers

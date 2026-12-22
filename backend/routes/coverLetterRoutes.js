@@ -1,5 +1,6 @@
 
 const express = require("express");
+const { checkMeaningfulText } = require("../services/inputQuality");
 const OpenAI = require("openai");
 const { authenticateToken } = require("../middleware/authMiddleware");
 
@@ -41,6 +42,11 @@ router.post("/generate", async (req, res) => {
         message:
           "Please provide your name, job title, company, experience, and job description.",
       });
+    }
+
+    const textError = checkMeaningfulText({ candidateName, jobTitle, companyName, skills, jobDescription });
+    if (textError) {
+      return res.status(400).json({ success: false, message: textError });
     }
 
     const allowedTones = [

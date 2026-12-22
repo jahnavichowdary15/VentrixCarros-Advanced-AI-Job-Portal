@@ -1,4 +1,5 @@
 const express = require("express");
+const { checkMeaningfulText } = require("../services/inputQuality");
 const OpenAI = require("openai");
 const multer = require("multer");
 const pdfParse = require("pdf-parse");
@@ -430,6 +431,11 @@ router.post(
           ? req.body.jobDescription.trim()
           : "";
 
+      const textError = checkMeaningfulText({ targetRole, jobDescription });
+      if (textError) {
+        return res.status(400).json({ success: false, message: textError });
+      }
+
       if (
         !targetRole ||
         targetRole.length > 120
@@ -673,6 +679,11 @@ router.post(
         allowedTemplates.includes(req.body.template)
           ? req.body.template
           : "professional";
+
+      const textError = checkMeaningfulText({ targetRole, jobDescription });
+      if (textError) {
+        return res.status(400).json({ success: false, message: textError });
+      }
 
       if (
         !targetRole ||

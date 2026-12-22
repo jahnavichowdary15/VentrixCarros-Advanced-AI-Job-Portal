@@ -1,5 +1,6 @@
 
 const express = require("express");
+const { checkMeaningfulText } = require("../services/inputQuality");
 const OpenAI = require("openai");
 const { authenticateToken } = require("../middleware/authMiddleware");
 
@@ -27,6 +28,15 @@ function parseAIJson(content) {
 
   return JSON.parse(cleaned);
 }
+
+// Typical annual pay in India (LPA) by experience, used to guide the AI
+// and to catch answers that ignore the experience level.
+const EXPERIENCE_BANDS = {
+  "Entry level": { min: 3, max: 6 },
+  "1–2 years": { min: 5, max: 10 },
+  "3–5 years": { min: 9, max: 18 },
+  "5+ years": { min: 16, max: 35 },
+};
 
 // POST /api/v1/salary-insights/generate
 router.post("/generate", async (req, res) => {
@@ -77,6 +87,13 @@ router.post("/generate", async (req, res) => {
       .filter(Boolean)
       .slice(0, 20);
 
+    const textError = checkMeaningfulText({ jobRole, location, skills: cleanSkills.join(" ") });
+    if (textError) {
+      return res.status(400).json({ success: false, message: textError });
+    }
+
+    const band = EXPERIENCE_BANDS[experience];
+
     const input = {
       jobRole: jobRole.trim().slice(0, 150),
       location: location.trim().slice(0, 100),
@@ -95,6 +112,12 @@ Location: ${input.location}
 Experience: ${input.experience}
 Skills: ${cleanSkills.join(", ") || "Not provided"}
 
+TYPICAL RANGE FOR THIS EXPERIENCE LEVEL IN INDIA:
+For "${input.experience}", most roles pay roughly ${band.min} to ${band.max} LPA.
+Adjust within or slightly outside that band for the role, city and skills.
+The range MUST reflect the experience level: a 5+ years candidate earns much
+more than an entry-level one for the same role.
+
 IMPORTANT:
 1. Give a reasonable broad estimated annual salary range in Indian LPA.
 2. Do not claim to have accessed live salary databases or current job listings.
@@ -108,8 +131,8 @@ IMPORTANT:
 Return exactly this JSON structure:
 {
   "salaryRange": {
-    "minimum": 4,
-    "maximum": 8
+    "minimum": <number>,
+    "maximum": <number>
   },
   "marketPerspective": "A concise explanation of the estimate.",
   "nextSteps": [
@@ -126,8 +149,8 @@ Return exactly this JSON structure:
   "relatedRoles": [
     {
       "name": "Related role",
-      "minimum": 4,
-      "maximum": 9,
+      "minimum": <number>,
+      "maximum": <number>,
       "description": "Short description"
     }
   ]
@@ -176,10 +199,14 @@ Keep all salary values positive and ensure maximum is greater than minimum.
       throw new Error("AI returned an invalid salary report.");
     }
 
-    report.salaryRange = {
-      minimum,
-      maximum,
-    };
+    // If the model ignores the experience level (for example by copying
+    // the same range for every level), fall back to the typical band.
+    const midpoint = (minimum + maximum) / 2;
+    const outOfBand = midpoint < band.min * 0.6 || midpoint > band.max * 1.6;
+
+    report.salaryRange = outOfBand
+      ? { minimum: band.min, maximum: band.max }
+      : { minimum, maximum };
 
     return res.status(200).json({
       success: true,

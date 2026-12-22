@@ -1267,3 +1267,24 @@
   .floating-one { left: 4%; top: 8%; }
   .floating-two { right: 4%; bottom: 8%; }
 }
+
+/* Reason cards are links now */
+.reason-card.reason-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.reason-card.reason-link:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.reason-cta {
+  display: inline-block;
+  margin-top: 12px;
+  color: #2563eb;
+  font-size: 0.8rem;
+  font-weight: 700;
+}

@@ -71,7 +71,7 @@ export default function Profile() {
             <p className="muted-text"> Manage your professional information and career preferences. </p>{" "}
           </div>{" "}
           <div id="messageBox" className="message" role="alert"></div>{" "}
-          <form id="profileForm">
+          <form id="profileForm" noValidate>
             {" "}
             <section className="form-card">
               {" "}
@@ -88,6 +88,7 @@ export default function Profile() {
                   <input
                     type="text"
                     id="fullName"
+                    maxLength={60}
                     placeholder="Enter your full name"
                     autoComplete="name"
                   />{" "}
@@ -100,17 +101,17 @@ export default function Profile() {
                 <div className="form-group">
                   {" "}
                   <label htmlFor="phone">Phone Number</label>{" "}
-                  <input type="tel" id="phone" placeholder="Enter your phone number" />{" "}
+                  <input type="tel" id="phone" maxLength={20} inputMode="tel" placeholder="e.g. 98765 43210" />{" "}
                 </div>{" "}
                 <div className="form-group">
                   {" "}
                   <label htmlFor="location">Location</label>{" "}
-                  <input type="text" id="location" placeholder="City, State" />{" "}
+                  <input type="text" id="location" maxLength={100} placeholder="City, State" />{" "}
                 </div>{" "}
                 <div className="form-group">
                   {" "}
                   <label htmlFor="currentRole">Current Role / Headline</label>{" "}
-                  <input type="text" id="currentRole" placeholder="Example: Computer Science Student" />{" "}
+                  <input type="text" id="currentRole" maxLength={100} placeholder="Example: Computer Science Student" />{" "}
                 </div>{" "}
                 <div className="form-group">
                   {" "}
@@ -134,7 +135,7 @@ export default function Profile() {
                 <div className="form-group full-width">
                   {" "}
                   <label htmlFor="about">About Me</label>{" "}
-                  <textarea id="about" placeholder="Write a short professional introduction..." />{" "}
+                  <textarea id="about" maxLength={2000} placeholder="Write a short professional introduction..." />{" "}
                 </div>{" "}
               </div>{" "}
             </section>{" "}
@@ -171,12 +172,12 @@ export default function Profile() {
                 <div className="form-group">
                   {" "}
                   <label htmlFor="preferredRole">Preferred Job Role</label>{" "}
-                  <input type="text" id="preferredRole" placeholder="Example: Software Developer" />{" "}
+                  <input type="text" id="preferredRole" maxLength={100} placeholder="Example: Software Developer" />{" "}
                 </div>{" "}
                 <div className="form-group">
                   {" "}
                   <label htmlFor="preferredLocation">Preferred Location</label>{" "}
-                  <input type="text" id="preferredLocation" placeholder="Example: Bengaluru" />{" "}
+                  <input type="text" id="preferredLocation" maxLength={100} placeholder="Example: Bengaluru" />{" "}
                 </div>{" "}
                 <div className="form-group full-width">
                   {" "}

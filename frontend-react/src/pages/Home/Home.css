@@ -3377,3 +3377,29 @@ button {
     transition: none;
   }
 }
+/* Phones: the feature images kept a fixed 350px height at full width, which
+   squashed them. Show them at their real shape in a swipeable row instead. */
+@media (max-width: 639px) {
+  .feature-grid {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 2px 18px;
+    scrollbar-width: thin;
+  }
+
+  .feature-grid > * {
+    flex: 0 0 min(78vw, 320px);
+    scroll-snap-align: center;
+  }
+
+  .feature-image {
+    width: auto;
+    min-width: 0;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+}

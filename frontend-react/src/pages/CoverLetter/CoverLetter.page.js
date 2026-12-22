@@ -37,6 +37,18 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
     const downloadButton = document.getElementById("downloadButton");
     const saveButton = document.getElementById("saveButton");
 
+    // One clear label for the save button:
+    //   "Save letter"   - not saved yet
+    //   "Saved ✓"       - saved, no changes since (button disabled)
+    //   "Save changes"  - saved before, edited since
+    function setSaveState(state) {
+      const labels = { new: "Save letter", saved: "Saved ✓", changed: "Save changes", saving: "Saving..." };
+      saveButton.textContent = labels[state] || labels.new;
+      saveButton.disabled = state === "saved" || state === "saving";
+      saveButton.dataset.state = state;
+      saveButton.title = state === "saved" ? "No changes to save. Edit the letter to save changes." : "";
+    }
+
     // Shared API endpoint for saving, listing, and reopening cover letters.
     const COVER_LETTER_API = API_ORIGIN + "/api/v1/cover-letters";
     let savedCoverLetterId = null;
@@ -453,13 +465,13 @@ async function generateLetter() {
         })
       });
       savedCoverLetterId = saved.coverLetter.id;
-      saveButton.textContent = "Update saved letter";
+      setSaveState("saved");
       showStatus("Your AI cover letter is ready and added to your history.");
       await loadHistory();
     } catch (saveError) {
       console.error("Auto-save cover letter error:", saveError);
       hasUnsavedEdits = true;
-      saveButton.textContent = "Save letter";
+      setSaveState("new");
       showStatus("Letter generated, but not added to history. Click Save letter to retry.");
     }
 
@@ -486,7 +498,7 @@ async function generateLetter() {
 
 
     generateButton.disabled = false;
-    saveButton.disabled = false;
+    saveButton.disabled = saveButton.dataset.state === "saved";
 
     generateButton.textContent = "Generate again";
 
@@ -541,8 +553,8 @@ generateButton.addEventListener("click", generateLetter);
         return;
       }
 
-      saveButton.disabled = true;
-      saveButton.textContent = "Saving...";
+      setSaveState("saving");
+      let saveSucceeded = false;
       try {
         const response = await fetch(COVER_LETTER_API + (savedCoverLetterId ? "/" + encodeURIComponent(savedCoverLetterId) : ""), {
           method: savedCoverLetterId ? "PUT" : "POST",
@@ -559,15 +571,15 @@ generateButton.addEventListener("click", generateLetter);
         const record = result.coverLetter || result.data || result;
         if (record.id) savedCoverLetterId = record.id;
         showStatus(savedCoverLetterId ? "Cover letter saved successfully." : "Cover letter saved.");
-        saveButton.textContent = "Saved";
+        saveSucceeded = true;
         hasUnsavedEdits = false;
         await loadHistory();
       } catch (error) {
         console.error("Save cover letter error:", error);
         showStatus(error.message || "Unable to save your cover letter.");
-        saveButton.textContent = "Save letter";
       } finally {
-        saveButton.disabled = false;
+        if (saveSucceeded) setSaveState("saved");
+        else setSaveState(savedCoverLetterId ? "changed" : "new");
       }
     });
 
@@ -601,10 +613,10 @@ generateButton.addEventListener("click", generateLetter);
           button.classList.toggle("selected", selected);
           button.setAttribute("aria-pressed", String(selected));
         });
-        saveButton.textContent = "Update saved letter";
+        setSaveState("saved");
         hasUnsavedEdits = false;
         highlightOpenLetter();
-        showStatus("Saved cover letter opened. You can edit and update it.");
+        showStatus("Saved cover letter opened. Edit the text, then select Save changes.");
       } catch (error) {
         console.error("Load saved cover letter error:", error);
         showStatus(error.message || "Unable to open saved cover letter.");
@@ -615,7 +627,7 @@ generateButton.addEventListener("click", generateLetter);
 
     listen(letterPreview, "input", () => {
       hasUnsavedEdits = true;
-      saveButton.textContent = savedCoverLetterId ? "Update saved letter" : "Save letter";
+      setSaveState(savedCoverLetterId ? "changed" : "new");
     });
 
     // Open and Delete buttons in the history list
@@ -643,7 +655,7 @@ generateButton.addEventListener("click", generateLetter);
         if (id === savedCoverLetterId) {
           // The text stays in the preview, so it can still be copied or saved again.
           savedCoverLetterId = null;
-          saveButton.textContent = "Save letter";
+          setSaveState("new");
         }
         showStatus("Cover letter deleted.");
         await loadHistory();

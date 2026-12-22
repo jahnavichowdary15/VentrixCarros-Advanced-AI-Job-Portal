@@ -29,19 +29,103 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
       });
     });
 
+    // Search: every word of the query is matched against each article's
+    // question, answer and keywords (also partial words, e.g. "interv").
+    // When nothing matches, the closest articles are suggested instead of an alert.
+    const helpStatus = document.getElementById("helpSearchStatus");
+    const STOP = new Set(["a","an","the","to","i","my","me","how","do","can","is","are","what","where","for","of","in","on","and","or","with","it","does","why","when","not"]);
+    const words = (text) => text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w && !STOP.has(w));
+    const itemText = (item) => (item.textContent + " " + (item.dataset.keywords || "")).toLowerCase();
+    const itemWords = new Map([...faqItems].map((item) => [item, words(itemText(item))]));
+
+    const scoreItem = (item, terms) => {
+      const list = itemWords.get(item);
+      let score = 0;
+      for (const term of terms) {
+        if (list.includes(term)) score += 3;
+        else if (list.some((w) => w.startsWith(term) || (term.length > 3 && term.startsWith(w.slice(0, Math.max(4, w.length - 2)))))) score += 2;
+        else if (term.length > 3 && list.some((w) => w.includes(term.slice(0, 4)))) score += 1;
+      }
+      return score;
+    };
+
+    const showAll = () => {
+      faqItems.forEach((item) => { item.style.display = ""; item.classList.remove("open"); item.style.order = ""; });
+      helpStatus.hidden = true;
+      helpStatus.innerHTML = "";
+    };
+
+    const setStatus = (html) => { helpStatus.innerHTML = html; helpStatus.hidden = false; };
+    const escapeHtml = (v) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    const runSearch = (raw) => {
+      const query = raw.trim();
+      if (!query) { showAll(); return; }
+      const terms = words(query);
+      const scored = [...faqItems].map((item) => ({ item, score: terms.length ? scoreItem(item, terms) : 0 }));
+      const best = Math.max(0, ...scored.map((s) => s.score));
+      const threshold = Math.max(2, Math.ceil(best * 0.5));
+      const matches = scored.filter((s) => s.score >= threshold).sort((a, b) => b.score - a.score);
+
+      if (matches.length) {
+        faqItems.forEach((item) => { item.style.display = "none"; item.classList.remove("open"); });
+        matches.forEach(({ item }, index) => {
+          item.style.display = "";
+          item.style.order = String(index);
+          if (index === 0) item.classList.add("open");
+        });
+        setStatus(`Showing ${matches.length} article${matches.length === 1 ? "" : "s"} for “${escapeHtml(query)}”. <button type="button" class="help-status-link" data-action="clear">Show all articles</button>`);
+      } else {
+        // No match: suggest popular articles and offer to ask the team.
+        const suggested = [...faqItems].slice(0, 4);
+        faqItems.forEach((item) => { item.style.display = "none"; item.classList.remove("open"); });
+        suggested.forEach((item, index) => { item.style.display = ""; item.style.order = String(index); });
+        setStatus(`We couldn't find an article for “${escapeHtml(query)}”. Here are some popular articles instead, or <button type="button" class="help-status-link" data-action="ask">ask our support team</button>. <button type="button" class="help-status-link" data-action="clear">Show all articles</button>`);
+      }
+      document.getElementById("faq").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
     helpSearch.addEventListener("submit", (event) => {
       event.preventDefault();
-      const term = helpSearchInput.value.trim().toLowerCase();
-      if (!term) return;
-      let found = false;
-      faqItems.forEach((item) => {
-        const matches = item.textContent.toLowerCase().includes(term);
-        item.style.display = matches ? "block" : "none";
-        if (matches) { item.classList.add("open"); found = true; }
-        else { item.classList.remove("open"); }
-      });
-      if (!found) alert("No matching help articles found. Please contact support.");
+      runSearch(helpSearchInput.value);
     });
+
+    helpSearchInput.addEventListener("input", () => {
+      if (!helpSearchInput.value.trim()) showAll();
+    });
+
+    helpStatus.addEventListener("click", (event) => {
+      const action = event.target.closest("[data-action]")?.dataset.action;
+      if (action === "clear") { helpSearchInput.value = ""; showAll(); }
+      if (action === "ask") {
+        const subject = document.getElementById("contactSubject");
+        subject.value = `Help with: ${helpSearchInput.value.trim()}`.slice(0, 150);
+        contactForm.scrollIntoView({ behavior: "smooth", block: "center" });
+        document.getElementById("contactName").focus({ preventScroll: true });
+      }
+    });
+
+    // Category cards show only the articles in that category.
+    document.querySelectorAll(".category-card[data-category]").forEach((card) => {
+      card.addEventListener("click", () => {
+        const category = card.dataset.category;
+        const label = card.querySelector("h2")?.textContent.trim() || "this topic";
+        helpSearchInput.value = "";
+        faqItems.forEach((item) => {
+          item.style.order = "";
+          item.classList.remove("open");
+          item.style.display = item.dataset.category === category ? "" : "none";
+        });
+        setStatus(`Showing articles about ${escapeHtml(label)}. <button type="button" class="help-status-link" data-action="clear">Show all articles</button>`);
+      });
+    });
+
+    // Open the matching category when arriving with #jobs, #ai, #profile or #account
+    // (the Contact page links here), or run a search from ?q=.
+    const params = new URLSearchParams(window.location.search);
+    const hashCategory = window.location.hash.replace("#", "");
+    if (params.get("q")) { helpSearchInput.value = params.get("q"); runSearch(params.get("q")); }
+    else if (hashCategory) document.querySelector(`.category-card[data-category="${CSS.escape(hashCategory)}"]`)?.click();
 
     contactForm.addEventListener("submit", async (event) => {
       event.preventDefault();
