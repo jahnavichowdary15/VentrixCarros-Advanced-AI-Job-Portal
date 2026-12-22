@@ -1,3 +1,4 @@
+import { trackEvent } from "../../metaPixel.js";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { usePage } from "../../hooks/usePage.js";
@@ -180,6 +181,7 @@ export default function JobDetails() {
     try {
       const data = await api("/applications", { method: "POST", body: form });
       setApplication(data.application);
+      trackEvent("SubmitApplication", { content_name: job.title || "Job" });
       setMessage({ type: "success", text: "Application sent! You can follow it on your Applications page." });
     } catch (error) {
       if (error.status === 401) return goToLogin();
@@ -226,7 +228,7 @@ export default function JobDetails() {
       <header className="site-header">
         <div className="container navbar">
           <a href="/" aria-label="VentrixCarros Home">
-            <img src="/logo.png" alt="VentrixCarros Logo" className="logo-image" />
+            <img src="/logo.jpeg" alt="VentrixCarros Logo" className="logo-image" />
           </a>
           <nav className="header-actions">
             <BackToDashboard className="header-link" homeLabel="Home" />

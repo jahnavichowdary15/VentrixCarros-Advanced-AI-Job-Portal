@@ -1,3 +1,4 @@
+import { trackEvent } from "../../metaPixel.js";
 // Page behaviour ported from frontend/signup.html.
 // It runs once after the page mounts. listen() and timers are cleaned up on unmount.
 import { API_ORIGIN } from "../../config.js";
@@ -391,6 +392,10 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
 
         localStorage.setItem("ventrixToken", signupResult.token);
         localStorage.setItem("ventrixUser", JSON.stringify(signupResult.user));
+
+        trackEvent("CompleteRegistration", {
+          content_name: String(signupResult.user.role || "").toUpperCase() === "COMPANY" ? "Company" : "Job seeker",
+        });
 
         pendingSignup = null;
         signupForm.reset();

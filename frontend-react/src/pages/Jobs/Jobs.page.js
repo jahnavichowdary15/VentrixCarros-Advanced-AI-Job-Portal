@@ -1,3 +1,4 @@
+import { trackEvent } from "../../metaPixel.js";
 // Page behaviour ported from frontend/jobs.html.
 // It runs once after the page mounts. listen() and timers are cleaned up on unmount.
 import { API_ORIGIN } from "../../config.js";
@@ -264,6 +265,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
       const search = currentSearch();
       if (search !== lastSearch) {
         lastSearch = search;
+        if (keywordInput.value.trim()) trackEvent("Search", { search_string: keywordInput.value.trim().slice(0, 100) });
         loadJobs();
       } else {
         applyFilters();

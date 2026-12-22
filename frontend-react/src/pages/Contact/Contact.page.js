@@ -1,3 +1,4 @@
+import { trackEvent } from "../../metaPixel.js";
 // Page behaviour ported from frontend/contact.html.
 // It runs once after the page mounts. listen() and timers are cleaned up on unmount.
 import { API_ORIGIN } from "../../config.js";
@@ -71,6 +72,7 @@ export default function setupPage({ navigate, listen, unlisten, timers }) {
 
         formMessage.textContent =
           "Thank you! Your message has been sent successfully.";
+        trackEvent("Contact");
         formMessage.classList.add("show");
         contactForm.reset();
       } catch (error) {
