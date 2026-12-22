@@ -25,7 +25,7 @@ export default function Signup() {
             <a href="/" className="logo" aria-label="VentrixCarros home">
               {" "}
               <img
-                src="/logo.jpeg"
+                src="/logo.png"
                 alt="VentrixCarros logo"
                 onError={function (event) {
                   (function () {

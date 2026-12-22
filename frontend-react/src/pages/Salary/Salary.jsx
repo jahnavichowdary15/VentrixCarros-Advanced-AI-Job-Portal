@@ -21,7 +21,7 @@ export default function Salary() {
           {" "}
           <a className="brand" href="/">
             {" "}
-            <img src="/logo.jpeg" alt="Ventrix CareerOS" className="brand-logo" />{" "}
+            <img src="/logo.png" alt="Ventrix CareerOS" className="brand-logo" />{" "}
           </a>{" "}
           <div className="nav-actions">
             {" "}

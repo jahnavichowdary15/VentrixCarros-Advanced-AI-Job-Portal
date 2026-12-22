@@ -21,7 +21,7 @@ export default function Notifications() {
           {" "}
           <a href="/" className="logo" aria-label="VentrixCarros Home">
             {" "}
-            <img src="/logo.jpeg" alt="VentrixCarros Logo" className="logo-image" />{" "}
+            <img src="/logo.png" alt="VentrixCarros Logo" className="logo-image" />{" "}
           </a>{" "}
           <div className="header-actions">
             {" "}

@@ -20,7 +20,7 @@ export default function Login() {
         <a className="brand" href="/" aria-label="VentrixCarros home">
           {" "}
           <img
-            src="/logo.jpeg"
+            src="/logo.png"
             alt="VentrixCarros logo"
             onError={function (event) {
               (function () {

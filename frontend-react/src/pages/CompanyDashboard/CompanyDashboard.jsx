@@ -17,7 +17,7 @@ export default function CompanyDashboard() {
       <header className="company-header">
         <a className="company-brand" href="/" aria-label="VentrixCarros Home">
           <img
-            src="/logo.jpeg"
+            src="/logo.png"
             alt="VentrixCarros logo"
             onError={(event) => {
               event.currentTarget.style.display = "none";
