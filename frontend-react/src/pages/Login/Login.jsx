@@ -28,7 +28,6 @@ export default function Login() {
               }).call(event.currentTarget);
             }}
           />{" "}
-          <span>VentrixCarros</span>{" "}
         </a>{" "}
         <div className="header-right">
           {" "}

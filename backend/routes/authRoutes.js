@@ -286,10 +286,11 @@ router.post("/signup", async (req, res) => {
       });
     }
 
-    if (!["JOB_SEEKER", "COMPANY"].includes(role)) {
+    // Only job seeker accounts can be created here. Companies use Ventrix Hire.
+    if (role !== "JOB_SEEKER") {
       return res.status(400).json({
         success: false,
-        message: "Please select a valid account type.",
+        message: "This portal is for job seekers. Companies can sign up on Ventrix Hire.",
       });
     }
 

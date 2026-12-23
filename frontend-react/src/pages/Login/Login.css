@@ -58,8 +58,9 @@
     }
 
     .brand img {
-      width: 46px;
-      height: 46px;
+      display: block;
+      width: 150px;
+      height: 60px;
       object-fit: contain;
     }
 
@@ -503,8 +504,8 @@
       }
 
       .brand img {
-        width: 37px;
-        height: 37px;
+        width: 120px;
+        height: 48px;
       }
 
       .header-right {
